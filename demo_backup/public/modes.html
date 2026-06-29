@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chọn Chế Độ - Nguyễn Xuân Tùng</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        html, body { 
+            height: 100vh; margin: 0; padding: 0; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex; flex-direction: column;
+            overflow: hidden; 
+        }
+
+        body {
+            background-image: linear-gradient(rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.75)), 
+                              url('https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/2021_5_26_637576648097126099_iot.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        header { 
+            height: 60px; background: rgba(30, 41, 59, 0.95); color: white;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 30px; flex-shrink: 0; box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .admin-badge {
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            color: white; padding: 5px 15px; border-radius: 20px;
+            font-size: 0.85rem; font-weight: bold;
+        }
+
+        .btn-back {
+            color: #94a3b8; text-decoration: none; font-weight: bold; font-size: 0.9rem;
+            border: 1.5px solid #475569; padding: 5px 15px; border-radius: 6px;
+            transition: 0.3s; background: transparent;
+            cursor: pointer;
+        }
+        .btn-back:hover { border-color: #cbd5e1; color: white; }
+
+        main {
+            flex: 1; display: flex; flex-direction: column; 
+            align-items: center; justify-content: center; 
+            padding: 10px 20px;
+        }
+
+        .academic-info {
+            text-align: center; margin-bottom: 15px;
+        }
+        .school-logo { width: 75px; margin-bottom: 8px; filter: drop-shadow(0 2px 5px rgba(255,255,255,0.2)); }
+        
+        .gvhd-text { 
+            font-size: 0.95rem; color: #2c3e50; font-weight: bold; 
+            background: rgba(255, 255, 255, 0.95); padding: 5px 20px; border-radius: 30px;
+            display: inline-block;
+        }
+
+        h1.main-title { 
+            color: white; margin: 12px 0; font-size: 1.7rem; 
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8); 
+        }
+
+        .gateway-container {
+            display: flex; gap: 20px; justify-content: center;
+            width: 100%; max-width: 1100px; flex-wrap: wrap;
+        }
+
+        .choice-box {
+            background: rgba(255, 255, 255, 0.88); 
+            border-radius: 20px; padding: 25px 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            flex: 1; min-width: 280px; max-width: 340px; text-align: center; cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+
+        .choice-box:hover {
+            transform: translateY(-8px);
+            background: rgba(255, 255, 255, 1);
+            border-color: #3498db;
+            box-shadow: 0 15px 30px rgba(52, 152, 219, 0.4);
+        }
+
+        .icon-circle {
+            width: 65px; height: 65px; background: #f8f9fa;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; margin: 0 auto 12px;
+            font-size: 30px; transition: 0.3s;
+        }
+        .choice-box:hover .icon-circle { background: #e3f2fd; transform: scale(1.1); }
+
+        .choice-box h2 { color: #2c3e50; margin: 8px 0; font-size: 1.2rem; font-weight: 700; }
+        .choice-box p { color: #555; line-height: 1.5; font-size: 0.9rem; margin-bottom: 15px; text-align: justify; text-justify: inter-word; }
+
+        .btn-access { margin-top: auto; color: #3498db; font-weight: bold; font-size: 0.9rem; letter-spacing: 0.5px; }
+        .choice-box:hover .btn-access { color: #2980b9; }
+
+        footer {
+            height: 45px; background: rgba(30, 41, 59, 0.95); color: #94a3b8;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 0.85rem; flex-shrink: 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        @media (max-height: 700px) {
+            .school-logo { width: 55px; }
+            h1.main-title { font-size: 1.3rem; margin: 8px 0; }
+            .choice-box { padding: 15px; min-width: 240px; }
+            .icon-circle { width: 45px; height: 45px; font-size: 22px; margin-bottom: 8px; }
+            .choice-box h2 { font-size: 1.1rem; }
+            .choice-box p { font-size: 0.85rem; margin-bottom: 8px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <button onclick="backToGateway()" class="btn-back">← Quay lại</button>
+            <h2 style="margin:0; font-size: 1.1rem; letter-spacing: 1px; display: flex; align-items: center; gap: 8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                THUẬT TOÁN ĐIỀU KHIỂN
+            </h2>
+        </div>
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <div class="admin-badge">👤 Admin: Xuân Tùng</div>
+        </div>
+    </header>
+
+    <main>
+        <div class="academic-info">
+            <img src="https://hcmuaf.edu.vn/images/logo.png" alt="Logo Nông Lâm" class="school-logo">
+            <br>
+            <div class="gvhd-text">GVHD: TS. Đào Duy Vinh</div>
+            <h1 class="main-title">Chọn Chế Độ Vận Hành Robot</h1>
+        </div>
+
+        <div class="gateway-container">
+            <div class="choice-box" onclick="selectActiveMode(1, 'manual.html')">
+                <div>
+                    <div class="icon-circle" style="background:#e8f4fd; color:#3498db;">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2" ry="2"></rect><path d="M6 12h4"></path><path d="M8 10v4"></path><path d="M15 13h.01"></path><path d="M18 11h.01"></path></svg>
+                    </div>
+                    <h2>Chế Độ 1 & 2: Điều Khiển Thủ Công</h2>
+                    <p>Điều khiển robot bằng Joystick (nhấn để chạy, nhả để dừng). Có thể bật/tắt thuật toán PID ngay trong màn hình để so sánh hiệu năng chạy thô và chạy có hỗ trợ giữ thẳng.</p>
+                </div>
+                <div class="btn-access">KÍCH HOẠT CHẾ ĐỘ →</div>
+            </div>
+
+            <div class="choice-box" onclick="selectActiveMode(3, 'index3.html')">
+                <div>
+                    <div class="icon-circle" style="background:#fcecec; color:#e74c3c;">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"></path><path d="M6.29 4l1.41 1.41"></path><path d="M17.71 4l-1.41 1.41"></path><rect x="4" y="8" width="16" height="12" rx="2"></rect><path d="M8 14h.01"></path><path d="M16 14h.01"></path><path d="M10 18h4"></path></svg>
+                    </div>
+                    <h2>Chế Độ 3: Chạy Lộ Trình</h2>
+                    <p>Vận hành tự động theo chuỗi ma trận hành trình nạp sẵn từ Gateway. Hỗ trợ tính năng thực nghiệm cho phép tùy chọn kích hoạt thuật toán PID tiệm cận hoặc ngắt PID chạy thô để thu thập số liệu đối chứng.</p>
+                </div>
+                <div class="btn-access">KÍCH HOẠT CHẾ ĐỘ →</div>
+            </div>
+
+            <div class="choice-box" onclick="location.href='admin.html'" style="border-color: #f1c40f;">
+                <div>
+                    <div class="icon-circle" style="background:#fffcf0; color:#f39c12;">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    </div>
+                    <h2>Admin Dashboard</h2>
+                    <p>Trung tâm giám sát toàn quyền. Dành riêng cho quản trị viên hệ thống để xem nhật ký sự cố, buộc dừng khẩn cấp và thiết lập cấu hình OTA Firmware từ xa.</p>
+                </div>
+                <div class="btn-access" style="color: #f39c12;">TRUY CẬP TRUNG TÂM →</div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        Đại học Nông Lâm TP HCM | 📞 0772490977 | Đồ án tốt nghiệp 2026
+    </footer>
+
+    <script>
+        // 🚀 HÀM PHÁT LỆNH KÍCH HOẠT CHẾ ĐỘ CHỦ ĐỘNG TỪ TRANG CHỌN
+        function selectActiveMode(modeNumber, targetUrl) {
+            $.ajax({
+                url: '/api/command',
+                type: 'POST',
+                contentType: 'text/plain',
+                data: `MODE:${modeNumber}`,
+                success: () => {
+                    // Bắn lệnh thành công lên Server RAM -> Đẩy trình duyệt sang Dashboard tương ứng
+                    location.href = targetUrl;
+                },
+                error: () => {
+                    // Fallback chuyển hướng an toàn nếu mạng chập chờn
+                    location.href = targetUrl;
+                }
+            });
+        }
+
+        // 🚀 HÀM ÉP ROBOT VỀ TRẠNG THÁI CHỜ AN TOÀN KHI QUAY LẠI GATEWAY TRANG CHỦ
+        function backToGateway() {
+            $.ajax({
+                url: '/api/command',
+                type: 'POST',
+                contentType: 'text/plain',
+                data: 'MODE:0',
+                complete: () => {
+                    // Sau khi ghim lệnh chờ an toàn xong, lùi hẳn về Gateway tổng
+                    location.href = 'gateway.html';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

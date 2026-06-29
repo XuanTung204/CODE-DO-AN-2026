@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OTA Management - Nguyễn Xuân Tùng</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        html, body {
+            height: 100%; margin: 0; padding: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #0f172a;
+            background-image: linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.8)), url('https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/2021_5_26_637576648097126099_iot.jpg');
+            background-size: cover; background-position: center; background-attachment: fixed;
+            color: #e2e8f0; display: flex; flex-direction: column;
+        }
+
+        header {
+            height: 65px; background: rgba(15, 23, 42, 0.9);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 30px; flex-shrink: 0; box-shadow: 0 2px 15px rgba(0,0,0,0.5);
+            border-bottom: 1px solid rgba(255,255,255,0.05); z-index: 10;
+        }
+
+        .admin-badge {
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            color: white; padding: 6px 16px; border-radius: 20px;
+            font-size: 0.9rem; font-weight: bold; text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; gap: 8px;
+        }
+
+        .btn-back {
+            color: #00e5ff; text-decoration: none; font-weight: bold; font-size: 0.9rem;
+            border: 1px solid #00e5ff; padding: 6px 15px; border-radius: 6px;
+            transition: all 0.3s; cursor: pointer; background: transparent;
+        }
+        .btn-back:hover { background: rgba(0, 229, 255, 0.2); box-shadow: 0 0 10px rgba(0,229,255,0.5); }
+
+        main {
+            flex: 1; overflow-y: auto; padding: 30px;
+            max-width: 1400px; margin: 0 auto; width: 100%; box-sizing: border-box;
+        }
+
+        .row-flex { display: flex; gap: 25px; flex-wrap: wrap; }
+
+        .box {
+            background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px; padding: 30px; box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.08); flex: 1; min-width: 380px;
+        }
+
+        h2 { color: white; margin-top: 0; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; font-size: 1.4rem; letter-spacing: 0.5px; }
+
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 10px; font-weight: bold; color: #cbd5e1; }
+        
+        input[type="text"], input[type="file"] {
+            width: 100%; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); 
+            font-size: 1rem; box-sizing: border-box; background: rgba(0,0,0,0.3); color: white; transition: 0.3s;
+        }
+        input[type="text"]:focus, input[type="file"]:focus { outline: none; border-color: #00e5ff; box-shadow: 0 0 8px rgba(0,229,255,0.5); background: rgba(0,0,0,0.5); }
+
+        .btn-update {
+            width: 100%; padding: 15px; background: linear-gradient(135deg, #2ed573, #27ae60); color: white;
+            border: none; border-radius: 8px; cursor: pointer; font-weight: bold; text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            font-size: 1.1rem; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn-update:hover { filter: brightness(1.15); box-shadow: 0 0 15px rgba(46,213,115,0.4); transform: translateY(-2px); }
+
+        .progress-container {
+            width: 100%; background: rgba(0,0,0,0.4); margin-top: 25px;
+            border-radius: 25px; display: none; overflow: hidden; height: 30px; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .progress-bar {
+            width: 0%; height: 100%; background: linear-gradient(90deg, #00e5ff, #3498db);
+            text-align: center; color: white; line-height: 30px; font-weight: bold; transition: width 0.3s; text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .step { margin-bottom: 15px; display: flex; align-items: center; gap: 12px; color: #94a3b8; font-size: 1.05rem; }
+        .circle { background: rgba(0, 229, 255, 0.2); color: #00e5ff; border: 1px solid #00e5ff; width: 28px; height: 28px; border-radius: 50%; display: flex; justify-content: center; align-items: center; flex-shrink: 0; font-size: 0.95rem; font-weight: bold; box-shadow: 0 0 8px rgba(0,229,255,0.3);}
+
+        #history-list { max-height: 300px; overflow-y: auto; padding-right: 10px; }
+        #history-list p { padding: 12px 10px; border-bottom: 1px solid rgba(255,255,255,0.05); margin: 0; color: #cbd5e1; font-size: 0.95rem; }
+
+        footer {
+            height: 55px; background: rgba(15, 23, 42, 0.9); color: #64748b;
+            display: flex; justify-content: center; align-items: center; border-top: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.95rem; flex-shrink: 0;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <h2 style="margin:0; font-size: 1.3rem; color: white; letter-spacing: 1px;">⚙️ QUẢN TRỊ FIRMWARE OTA</h2>
+        </div>
+        <div style="display: flex; gap: 20px; align-items: center;">
+            <div class="admin-badge">
+                👤 Quản trị: Nguyễn Xuân Tùng
+            </div>
+            <a href="gateway.html" class="btn-back">Quay lại Gateway</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="row-flex">
+            <div class="box">
+                <h2 style="color: #00e5ff;">📦 Nạp Firmware Trực Tiếp</h2>
+                
+                <div class="input-group">
+                    <label>1. Địa chỉ IP ESP32:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="espIp" placeholder="Ví dụ: 192.168.1.50">
+                        <button class="btn-ctrl" onclick="openScanModal()" style="background: linear-gradient(135deg, #3498db, #2980b9); border: none; border-radius: 8px; color: white; padding: 0 15px; cursor: pointer; white-space: nowrap; font-weight: bold; font-size: 0.9rem;">🔍 TÌM ESP</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>2. Ghi chú phiên bản (Lưu vào lịch sử):</label>
+                    <input type="text" id="versionNote" placeholder="Ví dụ: v1.0.5 - Tối ưu cảm biến">
+                </div>
+
+                <div class="input-group">
+                    <label>3. Chọn file hệ điều hành (.bin):</label>
+                    <input type="file" id="fileInput" accept=".bin">
+                </div>
+
+                <div class="progress-container" id="pContainer">
+                    <div class="progress-bar" id="pBar">0%</div>
+                </div>
+                
+                <button class="btn-update" onclick="startUpdate()" style="margin-top: 10px;">TIẾN HÀNH CẬP NHẬT NGAY</button>
+                <p id="upload-status" style="margin-top: 15px; text-align: center; font-weight: bold; font-size: 1.1rem;"></p>
+            </div>
+
+            <div style="flex: 0.8; display: flex; flex-direction: column; gap: 25px;">
+                <div class="box">
+                    <h2 style="color: #2ed573;">📖 Hướng dẫn nhanh</h2>
+                    <div class="step"><div class="circle">1</div> <span>Đảm bảo ESP32 kết nối chung mạng WiFi với máy tính.</span></div>
+                    <div class="step"><div class="circle">2</div> <span>Lấy địa chỉ IP từ cổng Serial hoặc Dashboard.</span></div>
+                    <div class="step"><div class="circle">3</div> <span>Chọn file .bin chính xác và ghi chú rõ thay đổi.</span></div>
+                    <div class="step"><div class="circle">4</div> <span>Nhấn nút nạp và đợi thiết bị tự khởi động lại.</span></div>
+                </div>
+
+                <div class="box">
+                    <h2 style="color: #ffa502;">📜 Nhật ký cập nhật hệ thống</h2>
+                    <div id="history-list">
+                        <p style="color: #64748b; font-style: italic;">Đang tải dữ liệu lịch sử...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        Đại học Nông Lâm TP HCM | 📞 0772490977 | Đồ án tốt nghiệp 2026
+    </footer>
+
+    <!-- Network Scanner Modal -->
+    <div id="scanModal" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(5px); display:none; justify-content:center; align-items:center; z-index:1000;">
+        <div style="background:rgba(30,41,59,0.95); padding:30px; border-radius:16px; width:500px; box-shadow:0 15px 40px rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1);">
+            <h3 style="color:white; margin-top:0;">🔍 Quét Thiết Bị Trong Mạng LAN</h3>
+            <p style="color:#94a3b8; font-size:0.9rem; margin-bottom:15px;">Hệ thống đang dò tìm các IP đang hoạt động...</p>
+            <div id="scan-results" style="max-height:250px; overflow-y:auto; background:rgba(0,0,0,0.2); border-radius:8px; padding:10px; border:1px solid rgba(255,255,255,0.05); text-align:left;">
+                <p style="color:#00e5ff; text-align:center;">⏳ Đang quét ARP, vui lòng đợi...</p>
+            </div>
+            <button class="btn-update" onclick="document.getElementById('scanModal').style.display='none'" style="margin-top:20px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2);">ĐÓNG</button>
+        </div>
+    </div>
+
+    <script>
+        function openScanModal() {
+            document.getElementById('scanModal').style.display = 'flex';
+            document.getElementById('scan-results').innerHTML = '<p style="color:#00e5ff; text-align:center;">⏳ Đang quét ARP, vui lòng đợi...</p>';
+            
+            $.get('/api/scan-network')
+                .done(function(data) {
+                    if (typeof data === 'string' && data.includes('<html')) {
+                        document.getElementById('scan-results').innerHTML = '<p style="color:#ffa502; text-align:center;">⚠️ Phiên đăng nhập hết hạn. <a href="/login.html" style="color:#00e5ff;">Bấm vào đây để đăng nhập lại</a></p>';
+                        return;
+                    }
+                    if(data.success && data.devices && data.devices.length > 0) {
+                        let html = '';
+                        data.devices.forEach(dev => {
+                            html += `<div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between; align-items:center; cursor:pointer;" 
+                                        onmouseover="this.style.background='rgba(0,229,255,0.1)'" 
+                                        onmouseout="this.style.background='transparent'"
+                                        onclick="selectIp('${dev.ip}')">
+                                        <div>
+                                            <b style="color:#2ed573;">${dev.ip}</b> 
+                                            <span style="color:#f1c40f; font-size:0.85rem; margin-left:5px;">(${dev.name})</span>
+                                            <br>
+                                            <span style="color:#64748b; font-size:0.8rem;">MAC: ${dev.mac}</span>
+                                        </div>
+                                        <div style="color:#00e5ff; font-size:0.8rem;">CHỌN</div>
+                                     </div>`;
+                        });
+                        document.getElementById('scan-results').innerHTML = html;
+                    } else {
+                        document.getElementById('scan-results').innerHTML = '<p style="color:#ff4757; text-align:center;">Không tìm thấy thiết bị nào.</p>';
+                    }
+                })
+                .fail(function(jqXHR, textStatus, errorThrown) {
+                    document.getElementById('scan-results').innerHTML = '<p style="color:#ff4757; text-align:center;">Lỗi khi quét mạng! Vui lòng đăng nhập lại.</p>';
+                });
+        }
+
+        function selectIp(ip) {
+            document.getElementById('espIp').value = ip;
+            document.getElementById('scanModal').style.display = 'none';
+        }
+
+        // 1. Tải lịch sử cập nhật từ Server Node.js của máy tính
+        async function loadHistory() {
+            try {
+                const res = await fetch('/api/update-history');
+                const data = await res.json();
+                let html = data.map(item => {
+                    const d = new Date(item.update_at).toLocaleString('vi-VN');
+                    return `<p>🔹 <b style="color: #00e5ff;">${item.version}</b> - <span style="color: #94a3b8;">${d}</span></p>`;
+                }).join('');
+                $('#history-list').html(html || '<p style="color: #64748b;">Chưa có dữ liệu lịch sử.</p>');
+            } catch (e) {
+                $('#history-list').html('<p>🔹 <b style="color: #00e5ff;">v1.0.1</b> - <span style="color: #94a3b8;">Phiên bản mặc định nhà nấm</span></p>');
+            }
+        }
+
+        // 2. Thực hiện nạp file trực tiếp sang mạch thông qua luồng AJAX Cross-Origin
+        function startUpdate() {
+            const ip = $('#espIp').val();
+            const file = document.getElementById('fileInput').files[0];
+            const vNote = $('#versionNote').val() || "v1.0.x - Firmware Update";
+
+            if (!ip) return alert("Vui lòng nhập IP ESP32!");
+            if (!file) return alert("Vui lòng chọn file .bin!");
+
+            const xhr = new XMLHttpRequest();
+            
+            // Trỏ chính xác đến Endpoint `/api/update` của lõi C cấu hình trên ESP32 Gateway
+            xhr.open('POST', `http://${ip}/api/update`, true);
+
+            xhr.upload.onprogress = function(e) {
+                if (e.lengthComputable) {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    $('#pContainer').show();
+                    $('#pBar').css('width', percent + '%').html(percent + '%');
+                    $('#upload-status').text(`Đang nạp: ${percent}%`).css('color', '#00e5ff').css('text-shadow', '0 0 8px rgba(0,229,255,0.5)');
+                }
+            };
+
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    $('#upload-status').html("✅ THÀNH CÔNG! Đang khởi động lại...").css('color', '#2ed573').css('text-shadow', '0 0 8px rgba(46,213,115,0.5)');
+                    
+                    // Ghi báo cáo lịch sử về Cơ sở dữ liệu Node.js nội bộ
+                    $.ajax({
+                        url: '/api/log-update',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ version: vNote }),
+                        success: function() {
+                            console.log("Đã cập nhật lịch sử database Node.js.");
+                            loadHistory(); 
+                        }
+                    });
+
+                    setTimeout(() => alert("Cập nhật hoàn tất phiên bản: " + vNote), 500);
+                } else {
+                    $('#upload-status').text("❌ Thất bại: " + xhr.statusText).css('color', '#ff4757').css('text-shadow', '0 0 8px rgba(255,71,87,0.5)');
+                }
+            };
+
+            xhr.upload.onerror = function() {
+                alert("Lỗi kết nối vật lý! Hãy chắc chắn IP đúng và bạn đã tắt Firewall máy tính.");
+            };
+
+            xhr.send(file);
+        }
+
+        $(document).ready(loadHistory);
+    </script>
+</body>
+</html>

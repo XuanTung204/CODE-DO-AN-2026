@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYSTEM ADMIN - Robot Dashboard</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 10% 20%, #0f172a 0%, #020617 90%);
+            color: #f8fafc;
+            margin: 0; padding: 20px;
+            min-height: 100vh;
+        }
+        
+        header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .header-title { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #FF6B6B, #C0392B);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent; }
+        
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+        }
+
+        .box {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        /* User Table */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        th { color: #94a3b8; font-weight: bold; text-transform: uppercase; font-size: 0.8rem; }
+        
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; }
+        .badge-active { background: rgba(46, 213, 115, 0.2); color: #2ed573; }
+        .badge-locked { background: rgba(255, 71, 87, 0.2); color: #ff4757; }
+        .badge-admin { background: rgba(243, 156, 18, 0.2); color: #f39c12; }
+
+        .btn-sm {
+            border: none; border-radius: 4px; padding: 6px 10px; cursor: pointer;
+            font-size: 0.8rem; font-weight: bold; color: white; transition: 0.2s;
+        }
+        .btn-sm-lock { background: #ff4757; }
+        .btn-sm-unlock { background: #2ed573; }
+
+        .form-group { display: flex; gap: 10px; margin-bottom: 15px; }
+        .form-input { 
+            padding: 8px 12px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.3); color: white; flex: 1;
+        }
+
+        .status-header {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 15px; margin-bottom: 25px;
+            background: rgba(0,0,0,0.3); padding: 20px; border-radius: 12px;
+        }
+
+        .btn-ctrl {
+            border: none; border-radius: 8px; color: white;
+            font-weight: bold; cursor: pointer; padding: 12px 15px;
+            transition: all 0.2s ease; width: 100%;
+            text-transform: uppercase; font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+        .btn-ctrl:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .btn-ctrl:active { transform: translateY(0); }
+        
+        .btn-danger { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .btn-warning { background: linear-gradient(135deg, #f39c12, #d35400); }
+        .btn-info { background: linear-gradient(135deg, #3498db, #2980b9); }
+
+        .log-container {
+            height: 400px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.5);
+            border-radius: 8px;
+            padding: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+        .log-item {
+            padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.05);
+            display: flex; gap: 10px;
+        }
+        .log-time { color: #94a3b8; }
+        .log-error { color: #ff4757; }
+        .log-warn { color: #ffa502; }
+        .log-info { color: #2ed573; }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.1); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-title">🛡️ COMMAND CENTER</div>
+        <div>
+            <button class="btn-ctrl" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); width: auto;" onclick="location.href='/modes.html'">Về Menu</button>
+        </div>
+    </header>
+
+    <div class="grid-container">
+        <!-- Main Area -->
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="box">
+                <h3 style="margin-top: 0; color: #00e5ff;">📊 TỔNG QUAN HẠM ĐỘI (FLEET OVERVIEW)</h3>
+                <div class="status-header">
+                    <div>
+                        <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold;">ROBOT STATUS</span><br>
+                        <span id="connection-text" style="font-size: 1.2rem; color: #ff4757; font-weight: bold;">MẤT KẾT NỐI</span>
+                    </div>
+                    <div>
+                        <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold;">CHẾ ĐỘ</span><br>
+                        <span id="robot-status-text" style="font-size: 1.2rem; color: #cbd5e1; font-weight: bold;">---</span>
+                    </div>
+                    <div>
+                        <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold;">TỐC ĐỘ</span><br>
+                        <span id="robot-speed-text" style="font-size: 1.2rem; color: #2ed573; font-weight: bold;">0.0 cm/s</span>
+                    </div>
+                    <div>
+                        <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold;">MỨC PIN</span><br>
+                        <span id="robot-battery-text" style="font-size: 1.2rem; color: #2ed573; font-weight: bold;">100%</span>
+                    </div>
+                </div>
+            </div>
+            <div class="box" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div style="cursor: pointer;" onclick="openChartModal('battery')">
+                    <h3 style="margin-top: 0; color: #f39c12; font-size: 0.9rem;">📈 LƯU LƯỢNG TIÊU THỤ PIN (Click để phóng to)</h3>
+                    <div style="position: relative; height: 150px; width: 100%;">
+                        <canvas id="batteryChart"></canvas>
+                    </div>
+                </div>
+                <div style="cursor: pointer;" onclick="openChartModal('incident')">
+                    <h3 style="margin-top: 0; color: #a29bfe; font-size: 0.9rem;">📊 TẦN SUẤT VẬT CẢN (Click để phóng to)</h3>
+                    <div style="position: relative; height: 150px; width: 100%;">
+                        <canvas id="incidentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="box">
+                <h3 style="margin-top: 0; color: #ff4757;">⚠️ NHẬT KÝ SỰ CỐ (INCIDENT LOG)</h3>
+                <div class="log-container" id="event-logs" style="height: 200px;">
+                    <!-- Logs will be inserted here -->
+                </div>
+            </div>
+
+            <div class="box">
+                <h3 style="margin-top: 0; color: #a29bfe;">👥 QUẢN LÝ TÀI KHOẢN (USER MANAGEMENT)</h3>
+                <div class="form-group">
+                    <input type="text" id="new-user" class="form-input" placeholder="Tên đăng nhập">
+                    <input type="password" id="new-pass" class="form-input" placeholder="Mật khẩu">
+                    <select id="new-role" class="form-input" style="flex: 0.5;">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <button class="btn-ctrl btn-info" style="width: auto; margin: 0;" onclick="createUser()">+ TẠO MỚI</button>
+                </div>
+                <div style="max-height: 250px; overflow-y: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tài khoản</th>
+                                <th>Quyền</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-table-body">
+                            <!-- Users will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar Area -->
+        <div class="box" style="display: flex; flex-direction: column;">
+            <h3 style="margin-top: 0; color: #f39c12;">⚙️ ACTION CENTER</h3>
+            
+            <p style="color: #94a3b8; font-size: 0.85rem; margin-bottom: 20px;">Khóa tổng (Global Lock) sẽ vô hiệu hóa tất cả User đang kết nối vào Node.js.</p>
+            
+            <button class="btn-ctrl btn-warning" onclick="adminCommand('ADMIN_OVERRIDE_ON')" id="btn-lock">🔒 KHÓA QUYỀN ĐIỀU KHIỂN USER</button>
+            <button class="btn-ctrl btn-info" onclick="adminCommand('MODE:0')">🛑 DỪNG KHẨN CẤP (E-STOP)</button>
+            
+            <hr style="border:0; border-top:1px dashed rgba(255,255,255,0.1); margin: 25px 0;">
+
+            <h4 style="margin-top: 0; color: #00e5ff;">🔗 KẾT NỐI ESP32 GATEWAY</h4>
+            <div style="display: flex; gap: 5px; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                <input type="text" id="espIpGateway" placeholder="Nhập IP..." style="flex:1; padding: 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.3); color: white; text-align: center;">
+                <button onclick="openScanModal()" class="btn-sm" style="background: linear-gradient(135deg, #3498db, #2980b9); padding: 10px;">🔍 DÒ</button>
+                <button onclick="saveEspIp()" class="btn-sm" style="background: linear-gradient(135deg, #2ed573, #27ae60); padding: 10px;">💾 LƯU</button>
+            </div>
+            <div id="ipStatus" style="font-size: 0.8rem; color: #94a3b8; text-align: center;">Đang tải IP...</div>
+
+            <hr style="border:0; border-top:1px dashed rgba(255,255,255,0.1); margin: 25px 0;">
+            
+            <h4 style="margin-top: 0; color: #00e5ff;">☁️ OTA UPDATE</h4>
+            <input type="file" id="ota-file" accept=".bin" style="width:100%; margin-bottom: 10px; color: white;">
+            <button class="btn-ctrl" style="background: linear-gradient(135deg, #8e44ad, #9b59b6);" onclick="uploadOTA()">NẠP FIRMWARE</button>
+            <div id="ota-status" style="font-size:0.8rem; margin-top:5px; text-align:center;"></div>
+        </div>
+    </div>
+
+        <!-- Màn hình chat nổi (Floating Chat) -->
+        <div id="chat-widget" style="position: fixed; bottom: 20px; right: 20px; width: 320px; background: rgba(15, 23, 42, 0.95); border: 1px solid #3498db; border-radius: 12px; display: flex; flex-direction: column; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+            <div style="background: #3498db; color: white; padding: 10px; font-weight: bold; border-top-left-radius: 10px; border-top-right-radius: 10px; display: flex; justify-content: space-between; cursor: pointer;" onclick="toggleChat()">
+                <span>💬 LIÊN LẠC NỘI BỘ</span>
+                <span id="chat-toggle-icon">▼</span>
+            </div>
+            <div id="chat-body" style="height: 300px; display: flex; flex-direction: column;">
+                <div id="chat-messages" style="flex: 1; padding: 10px; overflow-y: auto; font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px;">
+                    <!-- Messages go here -->
+                </div>
+                <div style="padding: 10px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 5px;">
+                    <input type="text" id="chat-input" placeholder="Nhập tin nhắn..." style="flex: 1; padding: 8px; border-radius: 4px; border: none; background: rgba(0,0,0,0.5); color: white;" onkeypress="if(event.key === 'Enter') sendChatMessage()">
+                    <button class="btn-ctrl btn-info" style="width: auto; padding: 8px 12px; margin: 0;" onclick="sendChatMessage()">Gửi</button>
+                </div>
+            </div>
+        </div>
+
+    <!-- Network Scanner Modal -->
+    <div id="scanModal" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.75); backdrop-filter:blur(5px); display:none; justify-content:center; align-items:center; z-index:2000;">
+        <div style="background:rgba(30,41,59,0.95); padding:30px; border-radius:16px; width:500px; box-shadow:0 15px 40px rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1);">
+            <h3 style="color:white; margin-top:0;">🔍 Quét Thiết Bị Trong Mạng LAN</h3>
+            <p style="color:#94a3b8; font-size:0.9rem; margin-bottom:15px;">Hệ thống đang dò tìm các IP đang hoạt động...</p>
+            <div id="scan-results" style="max-height:250px; overflow-y:auto; background:rgba(0,0,0,0.2); border-radius:8px; padding:10px; border:1px solid rgba(255,255,255,0.05); text-align:left;">
+                <p style="color:#00e5ff; text-align:center;">⏳ Đang quét ARP, vui lòng đợi...</p>
+            </div>
+            <button onclick="document.getElementById('scanModal').style.display='none'" style="width: 100%; padding: 12px; margin-top:20px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color: white; border-radius: 8px; cursor: pointer; font-weight: bold;">ĐÓNG</button>
+        </div>
+    </div>
+
+    <!-- Chart Modal -->
+    <div id="chartModal" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); display:none; justify-content:center; align-items:center; z-index:2500;">
+        <div style="background:rgba(15,23,42,0.95); padding:25px; border-radius:16px; width:80vw; height:80vh; max-width:1000px; max-height:800px; box-shadow:0 15px 50px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 id="chartModalTitle" style="color:#00e5ff; margin:0;">Chi tiết Biểu đồ</h2>
+                <button onclick="document.getElementById('chartModal').style.display='none'" style="background:rgba(255,71,87,0.2); color:#ff4757; border:1px solid #ff4757; padding:8px 15px; border-radius:8px; cursor:pointer; font-weight:bold;">ĐÓNG</button>
+            </div>
+            <div style="flex: 1; position: relative; width: 100%; height: 100%;">
+                <canvas id="modalChartCanvas"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = ""; 
+        let ws = null;
+        let isOverride = false;
+        let myUsername = "admin";
+
+        $.get('/api/users/me', function(data) {
+            myUsername = data.username || "admin";
+        });
+
+        let isChatOpen = true;
+        function toggleChat() {
+            isChatOpen = !isChatOpen;
+            $('#chat-body').toggle();
+            $('#chat-toggle-icon').text(isChatOpen ? '▼' : '▲');
+            if (isChatOpen) markChatSeen();
+        }
+
+        function markChatSeen() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ chatSeen: true, user: myUsername }));
+            }
+        }
+
+        function sendChatMessage() {
+            const text = $('#chat-input').val().trim();
+            if (text && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ chatMessage: text, user: myUsername }));
+                $('#chat-input').val('');
+            }
+        }
+
+        function renderChat(chatHistory) {
+            let html = '';
+            chatHistory.forEach(msg => {
+                const isMe = msg.user === myUsername;
+                const time = new Date(msg.time).toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'});
+                
+                // Trạng thái tin nhắn
+                let status = "Gửi lúc";
+                if (!isMe && msg.seenBy.includes(myUsername)) {
+                    // Mình đã xem tin nhắn của người khác, thì người khác sẽ thấy chữ Đã xem
+                }
+                
+                if (isMe) {
+                    let seenText = msg.seenBy.length > 0 ? `<span style="color:#2ed573; font-size:0.7rem;">✓ Đã xem</span>` : `<span style="color:#94a3b8; font-size:0.7rem;">✓ Đã gửi</span>`;
+                    html += `
+                    <div style="align-self: flex-end; max-width: 80%;">
+                        <div style="font-size: 0.7rem; color: #94a3b8; text-align: right; margin-bottom: 2px;">Tôi - ${time}</div>
+                        <div style="background: #3498db; color: white; padding: 8px 12px; border-radius: 12px; border-bottom-right-radius: 2px; word-break: break-word;">${msg.text}</div>
+                        <div style="text-align: right; margin-top: 2px;">${seenText}</div>
+                    </div>`;
+                } else {
+                    html += `
+                    <div style="align-self: flex-start; max-width: 80%;">
+                        <div style="font-size: 0.7rem; color: #94a3b8; margin-bottom: 2px;">${msg.user} - ${time}</div>
+                        <div style="background: rgba(255,255,255,0.1); color: white; padding: 8px 12px; border-radius: 12px; border-bottom-left-radius: 2px; word-break: break-word;">${msg.text}</div>
+                    </div>`;
+                }
+            });
+            $('#chat-messages').html(html);
+            $('#chat-messages').scrollTop($('#chat-messages')[0].scrollHeight);
+            
+            if (isChatOpen) markChatSeen();
+        }
+
+        function connectAdminWS() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = function() {
+                $('#connection-text').text("ONLINE").css('color', '#2ed573');
+            };
+
+            ws.onmessage = function(event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    // Reload User List nếu có ai đó đăng nhập / đăng xuất
+                    if (data.userStatusChanged) {
+                        loadUsers();
+                    }
+
+                    if (data.eventLogs) {
+                        renderLogs(data.eventLogs);
+                    }
+                    if (data.chatHistory) {
+                        renderChat(data.chatHistory);
+                    }
+                    
+                    if (data.status) {
+                        let st = data.status || 'stop';
+                        if (st === 'OFFLINE') {
+                            $('#connection-text').text("OFFLINE").css('color', '#ff4757');
+                            $('#robot-status-text').text("NGOẠI TUYẾN");
+                        } else {
+                            $('#connection-text').text("ONLINE").css('color', '#2ed573');
+                            let stTxt = st === 'straight' ? "ĐANG TIẾN" : st === 'back' ? "ĐANG LÙI" : st === 'turn' ? "ĐANG CUA" : "ĐANG DỪNG";
+                            $('#robot-status-text').text(stTxt);
+                        }
+                        
+                        $('#robot-speed-text').text((data.v_xm || 0).toFixed(1) + ' cm/s');
+                        $('#robot-battery-text').text((data.battery || 0).toFixed(1) + '%');
+                        
+                        updateCharts(data.battery || 0, data.ls || 0);
+                    }
+                    
+                    if (data.adminLock !== undefined) {
+                        isOverride = data.adminLock;
+                        if(isOverride) {
+                            $('#btn-lock').text('🔓 MỞ KHÓA QUYỀN USER').removeClass('btn-warning').addClass('btn-info');
+                            $('#btn-lock').attr('onclick', "adminCommand('ADMIN_OVERRIDE_OFF')");
+                        } else {
+                            $('#btn-lock').text('🔒 KHÓA QUYỀN ĐIỀU KHIỂN USER').removeClass('btn-info').addClass('btn-warning');
+                            $('#btn-lock').attr('onclick', "adminCommand('ADMIN_OVERRIDE_ON')");
+                        }
+                    }
+                } catch(e) {}
+            };
+            
+            ws.onerror = function() { $('#connection-text').text("OFFLINE").css('color', '#ff4757'); };
+            ws.onclose = function() {
+                $('#connection-text').text("OFFLINE").css('color', '#ff4757');
+                setTimeout(connectAdminWS, 2000);
+            };
+        }
+
+        function renderLogs(logs) {
+            let html = '';
+            logs.forEach(log => {
+                let colorClass = 'log-info';
+                if (log.type === 'error') colorClass = 'log-error';
+                else if (log.type === 'warn') colorClass = 'log-warn';
+                
+                let d = new Date(log.time);
+                let tStr = `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}:${d.getSeconds().toString().padStart(2,'0')}`;
+                
+                html += `<div class="log-item">
+                    <span class="log-time">[${tStr}]</span>
+                    <span class="${colorClass}">${log.msg}</span>
+                </div>`;
+            });
+            $('#event-logs').html(html);
+        }
+
+        function adminCommand(cmd) {
+            if(confirm("Bạn có chắc chắn muốn thực hiện thao tác này?")) {
+                $.ajax({ url: '/api/command', type: 'POST', contentType: 'text/plain', data: cmd });
+            }
+        }
+        
+        function uploadOTA() {
+            const fileInput = document.getElementById('ota-file');
+            if (fileInput.files.length === 0) return alert("Vui lòng chọn file .bin");
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('firmware', file);
+            $('#ota-status').text('Đang tải lên và cập nhật...').css('color', '#ffa502');
+            
+            $.ajax({
+                url: '/api/update', type: 'POST', data: formData, processData: false, contentType: false,
+                success: function(res) { $('#ota-status').text(res.message).css('color', '#2ed573'); },
+                error: function(err) { $('#ota-status').text('Lỗi cập nhật!').css('color', '#ff4757'); }
+            });
+        }
+
+        // ================= USER MANAGEMENT =================
+        function loadUsers() {
+            $.get('/api/users', function(data) {
+                let html = '';
+                data.forEach(u => {
+                    let roleBadge = u.role === 'admin' ? '<span class="badge badge-admin">ADMIN</span>' : '<span class="badge badge-active">USER</span>';
+                    let statusBadge = u.status === 'active' ? '<span class="badge badge-active">HOẠT ĐỘNG</span>' : '<span class="badge badge-locked">BỊ KHÓA</span>';
+                    let onlineDot = u.isOnline ? '<span style="color:#2ed573; font-size:1.2em; margin-right:5px;">●</span>' : '<span style="color:#94a3b8; font-size:1.2em; margin-right:5px;">●</span>';
+                    
+                    let actionBtn = u.status === 'active' 
+                        ? `<button class="btn-sm btn-sm-lock" onclick="toggleUserStatus(${u.id}, 'locked')">Khóa</button>`
+                        : `<button class="btn-sm btn-sm-unlock" onclick="toggleUserStatus(${u.id}, 'active')">Mở khóa</button>`;
+                        
+                    html += `<tr>
+                        <td style="font-weight:bold;">${onlineDot}${u.username}</td>
+                        <td>${roleBadge}</td>
+                        <td>${statusBadge}</td>
+                        <td>${actionBtn} <button class="btn-sm" style="background:#576574;" onclick="deleteUser(${u.id})">Xóa</button></td>
+                    </tr>`;
+                });
+                $('#user-table-body').html(html);
+            });
+        }
+
+        function toggleUserStatus(id, newStatus) {
+            $.ajax({
+                url: `/api/users/${id}/status`, type: 'PUT', contentType: 'application/json',
+                data: JSON.stringify({ status: newStatus }),
+                success: () => loadUsers(),
+                error: (err) => alert(err.responseJSON?.error || "Lỗi")
+            });
+        }
+
+        function deleteUser(id) {
+            if(!confirm("Xóa tài khoản này vĩnh viễn?")) return;
+            $.ajax({
+                url: `/api/users/${id}`, type: 'DELETE',
+                success: () => loadUsers(),
+                error: (err) => alert(err.responseJSON?.error || "Lỗi")
+            });
+        }
+
+        function createUser() {
+            const user = $('#new-user').val();
+            const pass = $('#new-pass').val();
+            const role = $('#new-role').val();
+            if(!user || !pass) return alert("Vui lòng nhập tên và mật khẩu");
+
+            $.ajax({
+                url: '/api/users', type: 'POST', contentType: 'application/json',
+                data: JSON.stringify({ username: user, password: pass, role: role }),
+                success: () => {
+                    $('#new-user').val(''); $('#new-pass').val('');
+                    loadUsers();
+                },
+                error: (err) => alert(err.responseJSON?.error || "Lỗi tạo tài khoản")
+            });
+        }
+
+        // ================= ESP32 IP CONFIG =================
+        function saveEspIp() {
+            const ip = $('#espIpGateway').val();
+            if(!ip) return alert("Vui lòng nhập IP!");
+            $.post('/api/set-esp-ip', { ip: ip }, function(data) {
+                if(data.success) {
+                    $('#ipStatus').text('Đã lưu thành công IP: ' + data.ip).css('color', '#00e5ff');
+                    setTimeout(() => alert("Lưu cấu hình IP thành công!"), 100);
+                }
+            }).fail(function() { alert("Lỗi khi lưu IP."); });
+        }
+
+        function openScanModal() {
+            document.getElementById('scanModal').style.display = 'flex';
+            document.getElementById('scan-results').innerHTML = '<p style="color:#00e5ff; text-align:center;">⏳ Đang thực hiện Ping Sweep & quét ARP, vui lòng đợi (có thể mất 2s)...</p>';
+            
+            $.get('/api/scan-network')
+                .done(function(data) {
+                    if (typeof data === 'string' && data.includes('<html')) return;
+                    if(data.success && data.devices && data.devices.length > 0) {
+                        let html = '';
+                        data.devices.forEach(dev => {
+                            html += `<div style="padding:10px; border-bottom:1px solid rgba(255,255,255,0.05); display:flex; justify-content:space-between; align-items:center; cursor:pointer;" 
+                                        onmouseover="this.style.background='rgba(0,229,255,0.1)'" 
+                                        onmouseout="this.style.background='transparent'"
+                                        onclick="selectIp('${dev.ip}')">
+                                        <div>
+                                            <b style="color:#2ed573;">${dev.ip}</b> 
+                                            <span style="color:#f1c40f; font-size:0.85rem; margin-left:5px;">(${dev.name})</span>
+                                            <br>
+                                            <span style="color:#64748b; font-size:0.8rem;">MAC: ${dev.mac}</span>
+                                        </div>
+                                        <div style="color:#00e5ff; font-size:0.8rem;">CHỌN</div>
+                                     </div>`;
+                        });
+                        document.getElementById('scan-results').innerHTML = html;
+                    } else {
+                        document.getElementById('scan-results').innerHTML = '<p style="color:#ff4757; text-align:center;">Không tìm thấy thiết bị nào đang kết nối.</p>';
+                    }
+                })
+                .fail(function() {
+                    document.getElementById('scan-results').innerHTML = '<p style="color:#ff4757; text-align:center;">Lỗi khi quét mạng!</p>';
+                });
+        }
+
+        function selectIp(ip) {
+            $('#espIpGateway').val(ip);
+            document.getElementById('scanModal').style.display = 'none';
+        }
+
+        // ================= CHART.JS CONFIG =================
+        let batteryChart, incidentChart, modalChart;
+        const maxDataPoints = 30; // Giữ 30 điểm dữ liệu gần nhất
+
+        function initCharts() {
+            const ctxBat = document.getElementById('batteryChart').getContext('2d');
+            batteryChart = new Chart(ctxBat, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Mức Pin (%)',
+                        data: [],
+                        borderColor: '#2ed573',
+                        backgroundColor: 'rgba(46, 213, 115, 0.2)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { display: false },
+                        y: { min: 0, max: 100, ticks: { color: '#94a3b8' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            const ctxInc = document.getElementById('incidentChart').getContext('2d');
+            incidentChart = new Chart(ctxInc, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Có Vật Cản',
+                        data: [],
+                        backgroundColor: '#ff4757',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { display: false },
+                        y: { min: 0, max: 1, ticks: { stepSize: 1, color: '#94a3b8', callback: function(value) { return value === 1 ? 'CÓ' : 'KHÔNG'; } } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+            
+            const ctxModal = document.getElementById('modalChartCanvas').getContext('2d');
+            modalChart = new Chart(ctxModal, {
+                type: 'line', // sẽ thay đổi động
+                data: { labels: [], datasets: [] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        x: { ticks: { color: '#94a3b8' } },
+                        y: { ticks: { color: '#94a3b8' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function updateCharts(battery, ls) {
+            const now = new Date().toLocaleTimeString();
+            
+            // Cập nhật biểu đồ Pin
+            if (batteryChart.data.labels.length > maxDataPoints) {
+                batteryChart.data.labels.shift();
+                batteryChart.data.datasets[0].data.shift();
+            }
+            batteryChart.data.labels.push(now);
+            batteryChart.data.datasets[0].data.push(battery);
+            batteryChart.update('none'); // Cập nhật mượt, không animation toàn phần
+
+            // Cập nhật biểu đồ Sự cố (0: không có, 1: có)
+            if (incidentChart.data.labels.length > maxDataPoints) {
+                incidentChart.data.labels.shift();
+                incidentChart.data.datasets[0].data.shift();
+            }
+            incidentChart.data.labels.push(now);
+            incidentChart.data.datasets[0].data.push(ls === 1 ? 1 : 0);
+            incidentChart.update('none');
+            
+            // Cập nhật biểu đồ Modal nếu đang mở
+            if ($('#chartModal').is(':visible')) {
+                if (modalChart.config.type === 'line') {
+                    modalChart.data.labels = [...batteryChart.data.labels];
+                    modalChart.data.datasets[0].data = [...batteryChart.data.datasets[0].data];
+                } else {
+                    modalChart.data.labels = [...incidentChart.data.labels];
+                    modalChart.data.datasets[0].data = [...incidentChart.data.datasets[0].data];
+                }
+                modalChart.update('none');
+            }
+        }
+
+        function openChartModal(type) {
+            document.getElementById('chartModal').style.display = 'flex';
+            if (type === 'battery') {
+                $('#chartModalTitle').text('Chi tiết: LƯU LƯỢNG TIÊU THỤ PIN');
+                modalChart.config.type = 'line';
+                modalChart.data.datasets = [{
+                    label: 'Mức Pin (%)',
+                    data: [...batteryChart.data.datasets[0].data],
+                    borderColor: '#2ed573',
+                    backgroundColor: 'rgba(46, 213, 115, 0.2)',
+                    borderWidth: 2, fill: true, tension: 0.4
+                }];
+                modalChart.options.scales.y.min = 0;
+                modalChart.options.scales.y.max = 100;
+                modalChart.data.labels = [...batteryChart.data.labels];
+            } else {
+                $('#chartModalTitle').text('Chi tiết: TẦN SUẤT VẬT CẢN');
+                modalChart.config.type = 'bar';
+                modalChart.data.datasets = [{
+                    label: 'Có Vật Cản',
+                    data: [...incidentChart.data.datasets[0].data],
+                    backgroundColor: '#ff4757', borderRadius: 4
+                }];
+                modalChart.options.scales.y.min = 0;
+                modalChart.options.scales.y.max = 1;
+                modalChart.data.labels = [...incidentChart.data.labels];
+            }
+            modalChart.update();
+        }
+
+        $(document).ready(function() {
+            initCharts();
+            connectAdminWS();
+            loadUsers();
+            
+            // Load IP hiện tại khi vào trang Admin
+            $.get('/api/get-esp-ip', function(data) {
+                if(data.success) {
+                    $('#espIpGateway').val(data.ip);
+                    $('#ipStatus').text('Đang dùng IP: ' + data.ip).css('color', '#2ed573');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

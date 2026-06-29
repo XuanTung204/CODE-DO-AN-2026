@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập - Smart Fire System</title>
+    <style>
+        /* TỔNG THỂ ĐỒNG BỘ */
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+
+        body {
+            /* SỬ DỤNG ẢNH CỤ THỂ BẠN ĐÃ CHỌN */
+            background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
+                url('https://cdn-media.sforum.vn/storage/app/media/giakhanh/tr%C6%B0%E1%BB%9Dng%20%C4%90%E1%BA%A1i%20h%E1%BB%8Dc%20N%C3%B4ng%20L%C3%A2m%20Tp%20H%E1%BB%93%20Ch%C3%AD%20Minh/truong-dai-hoc-nong-lam-tp-ho-chi-minh-1.jpg');
+
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
+
+        header {
+            height: 65px;
+            background: rgba(44, 62, 80, 0.95);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 30px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        /* BADGE TÁC GIẢ NỔI BẬT */
+        .admin-badge {
+            background: linear-gradient(135deg, #e67e22, #d35400);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* KHUNG ĐĂNG NHẬP */
+        .login-box {
+            max-width: 420px;
+            width: 100%;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            text-align: center;
+            backdrop-filter: blur(10px);
+            /* Hiệu ứng kính mờ tinh tế */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* LOGO TRƯỜNG & THÔNG TIN GVHD */
+        .school-logo {
+            width: 120px;
+            margin-bottom: 10px;
+        }
+
+        .gvhd-text {
+            color: #555;
+            font-weight: bold;
+            margin-bottom: 25px;
+            font-size: 1rem;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+        }
+
+        h2 {
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-size: 1.4rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            border-color: #e74c3c;
+            outline: none;
+            box-shadow: 0 0 8px rgba(231, 76, 60, 0.2);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1rem;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+
+        .login-btn:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.4);
+        }
+
+        footer {
+            height: 55px;
+            background: rgba(44, 62, 80, 0.95);
+            color: #ecf0f1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h2 style="margin:0; font-size: 1.3rem; color: white;">CHẾ TẠO VÀ ĐIỀU KHIỂN ROBOT TRONG NHÀ NẤM</h2>
+        <div class="admin-badge">
+            SV thực hiện 1: Nguyễn Xuân Tùng<br>
+            SV thực hiện 2: Nguyễn Minh Tiến
+        </div>
+    </header>
+
+    <main>
+        <div class="login-box">
+            <img src="https://hcmuaf.edu.vn/images/logo.png" alt="Logo Nông Lâm" class="school-logo">
+
+            <div class="gvhd-text">
+                GVHD: Đào Duy Vinh
+            </div>
+
+            <h2>🔒 ĐĂNG NHẬP HỆ THỐNG</h2>
+
+            <form action="/login" method="POST">
+                <input type="text" name="username" placeholder="Tên đăng nhập" required>
+                <input type="password" name="password" placeholder="Mật khẩu" required>
+                <button type="submit" class="login-btn">VÀO HỆ THỐNG</button>
+            </form>
+
+            <p style="margin-top: 25px; font-size: 0.85rem; color: #888;">
+                Xác nhận người dùng
+            </p>
+        </div>
+    </main>
+
+    <footer>
+        Đại học Nông Lâm TP HCM | 📞 0772490977 | Đồ án tốt nghiệp 2026
+    </footer>
+
+</body>
+
+</html>
