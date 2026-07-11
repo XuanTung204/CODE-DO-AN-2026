@@ -25,6 +25,7 @@ class _ManualPageState extends State<ManualPage> {
   double pwm = 120;
   double targetSpeed = 20;
   bool usePID = false;
+  int wheelType = 1;
   double kp = 0;
   double ki = 0;
   double kd = 0;
@@ -128,6 +129,46 @@ class _ManualPageState extends State<ManualPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget controlBtn({
+    required String title,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 75,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.4),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: Colors.white, size: 30),
+            const SizedBox(height: 4),
+            Text(
+              title,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -237,6 +278,46 @@ class _ManualPageState extends State<ManualPage> {
                         });
                       },
                     ),
+                    const SizedBox(height: 16),
+                    const Text("Kích thước bánh xe (Wheel Size):", style: TextStyle(color: Colors.white70, fontSize: 13)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ChoiceChip(
+                            label: const Text("118 mm (Chuẩn)", style: TextStyle(fontSize: 12)),
+                            selected: wheelType == 1,
+                            selectedColor: Colors.cyanAccent,
+                            backgroundColor: Colors.white10,
+                            labelStyle: TextStyle(color: wheelType == 1 ? Colors.black : Colors.white, fontWeight: FontWeight.bold),
+                            onSelected: (val) {
+                              if (val) {
+                                setDialogState(() => wheelType = 1);
+                                setState(() => wheelType = 1);
+                                AgvService.setWheelType(1);
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ChoiceChip(
+                            label: const Text("66 mm (Bánh nhỏ)", style: TextStyle(fontSize: 12)),
+                            selected: wheelType == 2,
+                            selectedColor: Colors.orangeAccent,
+                            backgroundColor: Colors.white10,
+                            labelStyle: TextStyle(color: wheelType == 2 ? Colors.black : Colors.white, fontWeight: FontWeight.bold),
+                            onSelected: (val) {
+                              if (val) {
+                                setDialogState(() => wheelType = 2);
+                                setState(() => wheelType = 2);
+                                AgvService.setWheelType(2);
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                     if (usePID) ...[
                       const SizedBox(height: 20),
                       Text("Current: Kp=$kp Ki=$ki Kd=$kd", style: const TextStyle(color: Colors.cyanAccent)),
@@ -259,6 +340,18 @@ class _ManualPageState extends State<ManualPage> {
                   onPressed: () => Navigator.pop(context),
                   child: const Text("CLOSE", style: TextStyle(color: Colors.white54)),
                 ),
+                if (usePID)
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.orangeAccent),
+                    onPressed: () {
+                      AgvService.startAutoTune(speed: 200);
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("Đang tự động dò PID (~3s)..."), backgroundColor: Colors.orange),
+                      );
+                    },
+                    child: const Text("AUTO-TUNE", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                  ),
                 if (usePID)
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(backgroundColor: Colors.cyanAccent),
@@ -474,13 +567,13 @@ class _ManualPageState extends State<ManualPage> {
                                 children: [
                                   wheelCard(
                                     title: "LEFT WHEEL",
-                                    speed: "${vL.toStringAsFixed(1)} cm/s",
+                                    speed: "${vL.toStringAsFixed(1)} mm/s",
                                     pwm: pL.toString(),
                                   ),
                                   const SizedBox(width: 10),
                                   wheelCard(
                                     title: "RIGHT WHEEL",
-                                    speed: "${vR.toStringAsFixed(1)} cm/s",
+                                    speed: "${vR.toStringAsFixed(1)} mm/s",
                                     pwm: pR.toString(),
                                   ),
                                 ],
@@ -597,7 +690,7 @@ class _ManualPageState extends State<ManualPage> {
                         ),
                         const SizedBox(height: 24),
                         Text(
-                          usePID ? "${targetSpeed.toInt()} cm/s" : "${pwm.toInt()} PWM",
+                          usePID ? "${targetSpeed.toInt()} mm/s" : "${pwm.toInt()} PWM",
                           style: const TextStyle(
                             color: Colors.cyanAccent,
                             fontSize: 30,
@@ -607,8 +700,8 @@ class _ManualPageState extends State<ManualPage> {
                         Slider(
                           value: usePID ? targetSpeed : pwm,
                           min: 0,
-                          max: usePID ? 60 : 255,
-                          divisions: usePID ? 60 : 255,
+                          max: usePID ? 600 : 255,
+                          divisions: usePID ? 600 : 255,
                           activeColor: Colors.cyanAccent,
                           inactiveColor: Colors.white24,
                           onChanged: (value) {

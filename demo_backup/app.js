@@ -112,7 +112,9 @@ let robotStatus = {
     v_xm: 0.0,
     battery: 0.0,
     tg_p: 255,     // Xung đích thực tế phản hồi từ ESP32
-    ls: 0
+    ls: 0,
+    f_rail: 0,
+    b_rail: 0
 };
 let latestNotification = "Robot AGV đang ở trạng thái cấu hình chờ mạch.";
 
@@ -304,6 +306,9 @@ function connectEspWS() {
     espWs.on('message', (rawData) => {
         try {
             const espData = JSON.parse(rawData);
+            if (espData.f_rail !== undefined || espData.b_rail !== undefined) {
+                console.log(`[TELEMETRY DEBUG] status=${espData.status} | f_rail=${espData.f_rail} | b_rail=${espData.b_rail}`);
+            }
             robotStatus.status = espData.status || robotStatus.status;
             robotStatus.lock = espData.lock || robotStatus.lock;
             robotStatus.mode = espData.mode !== undefined ? espData.mode : robotStatus.mode;
@@ -320,6 +325,8 @@ function connectEspWS() {
 
             const prevLs = robotStatus.ls;
             robotStatus.ls = espData.ls !== undefined ? espData.ls : robotStatus.ls;
+            robotStatus.f_rail = espData.f_rail !== undefined ? espData.f_rail : robotStatus.f_rail;
+            robotStatus.b_rail = espData.b_rail !== undefined ? espData.b_rail : robotStatus.b_rail;
 
             if (robotStatus.ls === 1 && prevLs === 0) {
                 addEventLog("⚠️ CẢNH BÁO: Phát hiện vật cản, AGV tạm dừng!", "warn");
@@ -352,6 +359,8 @@ function connectEspWS() {
         }
         robotStatus.status = 'OFFLINE';
         robotStatus.battery = 0;
+        robotStatus.f_rail = 0;
+        robotStatus.b_rail = 0;
         if (global.broadcastToClients) {
             global.broadcastToClients(robotStatus);
         }

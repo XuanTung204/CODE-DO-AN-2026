@@ -1,101 +1,290 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ROBOT PHUN ẨM - Lộ Trình Tự Động</title>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
-        html, body {
-            height: 100%; margin: 0; padding: 0;
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background-color: #0f172a;
             background-image: linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.8)), url('https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/2021_5_26_637576648097126099_iot.jpg');
-            background-size: cover; background-position: center; background-attachment: fixed;
-            color: #e2e8f0; display: flex; flex-direction: column;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: #e2e8f0;
+            display: flex;
+            flex-direction: column;
         }
-        
+
         header {
-            height: 60px; background: rgba(15, 23, 42, 0.9);
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 0 25px; flex-shrink: 0; box-shadow: 0 2px 15px rgba(0,0,0,0.5);
-            border-bottom: 1px solid rgba(255,255,255,0.05); z-index: 10;
+            height: 60px;
+            background: rgba(15, 23, 42, 0.9);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 25px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.5);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            z-index: 10;
         }
+
         .btn-back {
-            color: #00e5ff; text-decoration: none; font-weight: bold; font-size: 0.9rem;
-            border: 1px solid #00e5ff; padding: 6px 15px; border-radius: 6px;
-            transition: all 0.3s; cursor: pointer; background: transparent;
+            color: #00e5ff;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 0.9rem;
+            border: 1px solid #00e5ff;
+            padding: 6px 15px;
+            border-radius: 6px;
+            transition: all 0.3s;
+            cursor: pointer;
+            background: transparent;
         }
-        .btn-back:hover { background: rgba(0, 229, 255, 0.2); box-shadow: 0 0 10px rgba(0,229,255,0.5); }
-        
-        main { flex: 1; overflow-y: auto; padding: 30px; display: grid; grid-template-columns: 1fr 1.5fr; gap: 25px; max-width: 1600px; margin: 0 auto; width: 100%; box-sizing: border-box; }
-        
-        .box { 
-            background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-            border-radius: 16px; padding: 25px; box-shadow: 0 8px 32px rgba(0,0,0,0.3);
-            border: 1px solid rgba(255,255,255,0.08); 
+
+        .btn-back:hover {
+            background: rgba(0, 229, 255, 0.2);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
         }
-        
-        .status-header { 
-            grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; 
-            background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
-            border-radius: 16px; padding: 20px 30px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); 
-            border: 1px solid rgba(255,255,255,0.08); border-left: 5px solid #8e44ad; 
+
+        main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px;
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 25px;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
         }
-        
-        .btn-ctrl { padding: 12px 15px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; transition: all 0.2s; font-size: 0.9rem; text-transform: uppercase; text-shadow: 0 1px 2px rgba(0,0,0,0.5);}
-        .btn-ctrl:active { transform: scale(0.95); }
-        .btn-ctrl:hover { filter: brightness(1.15); box-shadow: 0 0 15px rgba(255,255,255,0.1); }
-        
-        .history-box { grid-column: 1 / -1; }
-        table { width: 100%; border-collapse: collapse; background: transparent; font-size: 0.9rem;}
-        th, td { padding: 12px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        th { background: rgba(0,0,0,0.2); position: sticky; top: 0; color: #00e5ff; font-weight: bold;}
-        
-        .mode-section { 
-            background: rgba(15, 23, 42, 0.4); padding: 18px; border-radius: 12px; margin-bottom: 20px; 
-            border: 1px solid rgba(255,255,255,0.05); 
+
+        .box {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
-        .mode-title { font-weight: bold; color: #00e5ff; margin-bottom: 10px; border-bottom: 1px solid rgba(0, 229, 255, 0.3); display: inline-block; padding-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;}
-        
-        input[type="number"], input[type="date"], textarea { 
-            padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); 
-            font-weight: bold; font-family: inherit; 
-            background: rgba(0,0,0,0.3); color: white; transition: 0.3s;
+
+        .status-header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-radius: 16px;
+            padding: 20px 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-left: 5px solid #8e44ad;
         }
-        textarea { width: 100%; box-sizing: border-box; resize: vertical; color: #00e5ff; }
-        input:focus, textarea:focus { outline: none; border-color: #00e5ff; box-shadow: 0 0 8px rgba(0,229,255,0.5); background: rgba(0,0,0,0.5);}
-        
-        .route-guide-table { width: 100%; font-size: 0.85rem; margin-top: 10px; text-align: left; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 10px; border-left: 4px solid #3498db; color: #cbd5e1;}
-        .route-guide-table td { padding: 5px; border: none; }
+
+        .btn-ctrl {
+            padding: 12px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        }
+
+        .btn-ctrl:active {
+            transform: scale(0.95);
+        }
+
+        .btn-ctrl:hover {
+            filter: brightness(1.15);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .history-box {
+            grid-column: 1 / -1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: transparent;
+            font-size: 0.9rem;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            position: sticky;
+            top: 0;
+            color: #00e5ff;
+            font-weight: bold;
+        }
+
+        .mode-section {
+            background: rgba(15, 23, 42, 0.4);
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .mode-title {
+            font-weight: bold;
+            color: #00e5ff;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.3);
+            display: inline-block;
+            padding-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="number"],
+        input[type="date"],
+        textarea {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-weight: bold;
+            font-family: inherit;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            transition: 0.3s;
+        }
+
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+            resize: vertical;
+            color: #00e5ff;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #00e5ff;
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.5);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .route-guide-table {
+            width: 100%;
+            font-size: 0.85rem;
+            margin-top: 10px;
+            text-align: left;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            padding: 10px;
+            border-left: 4px solid #3498db;
+            color: #cbd5e1;
+        }
+
+        .route-guide-table td {
+            padding: 5px;
+            border: none;
+        }
 
         /* Modal PID */
         .modal-overlay {
-            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.75); backdrop-filter: blur(5px); z-index: 1000;
-            display: none; justify-content: center; align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
         }
+
         .modal-content {
-            background: rgba(30, 41, 59, 0.95); padding: 30px; border-radius: 16px; width: 400px;
-            box-shadow: 0 15px 40px rgba(0,0,0,0.5); text-align: center; border: 1px solid rgba(255,255,255,0.1);
+            background: rgba(30, 41, 59, 0.95);
+            padding: 30px;
+            border-radius: 16px;
+            width: 400px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
         }
-        .pid-input-group { display: inline-block; text-align: left; margin: 0 10px; color: #94a3b8;}
-        .pid-input-group input { width: 75px; text-align: center; font-size: 1.1rem; margin-top: 5px;}
-        
-        footer { height: 45px; background: rgba(15, 23, 42, 0.9); color: #64748b; display: flex; justify-content: center; align-items: center; font-size: 0.85rem; flex-shrink: 0; border-top: 1px solid rgba(255,255,255,0.05);}
-        
-        h3 { margin-top: 0; color: white; letter-spacing: 0.5px; }
+
+        .pid-input-group {
+            display: inline-block;
+            text-align: left;
+            margin: 0 10px;
+            color: #94a3b8;
+        }
+
+        .pid-input-group input {
+            width: 75px;
+            text-align: center;
+            font-size: 1.1rem;
+            margin-top: 5px;
+        }
+
+        footer {
+            height: 45px;
+            background: rgba(15, 23, 42, 0.9);
+            color: #64748b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        h3 {
+            margin-top: 0;
+            color: white;
+            letter-spacing: 0.5px;
+        }
     </style>
 </head>
+
 <body>
     <header>
-        <h2 style="margin:0; color: white; font-weight: 600; letter-spacing: 1px; display: flex; align-items: center; gap: 8px;">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2ed573" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"></path><path d="M6.29 4l1.41 1.41"></path><path d="M17.71 4l-1.41 1.41"></path><rect x="4" y="8" width="16" height="12" rx="2"></rect><path d="M8 14h.01"></path><path d="M16 14h.01"></path><path d="M10 18h4"></path></svg>
+        <h2
+            style="margin:0; color: white; font-weight: 600; letter-spacing: 1px; display: flex; align-items: center; gap: 8px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2ed573" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2v2"></path>
+                <path d="M6.29 4l1.41 1.41"></path>
+                <path d="M17.71 4l-1.41 1.41"></path>
+                <rect x="4" y="8" width="16" height="12" rx="2"></rect>
+                <path d="M8 14h.01"></path>
+                <path d="M16 14h.01"></path>
+                <path d="M10 18h4"></path>
+            </svg>
             LỘ TRÌNH TỰ ĐỘNG & KỊCH BẢN (AUTO)
         </h2>
         <div style="display: flex; gap: 20px; align-items: center;">
             <button onclick="backToGateway()" class="btn-back">← Chọn Chế Độ</button>
-            <a href="/logout" style="color: #ff4757; text-decoration: none; font-weight: bold; font-size: 0.9rem; transition: 0.3s;" onmouseover="this.style.textShadow='0 0 8px #ff4757'" onmouseout="this.style.textShadow='none'">ĐĂNG XUẤT</a>
+            <a href="/logout"
+                style="color: #ff4757; text-decoration: none; font-weight: bold; font-size: 0.9rem; transition: 0.3s;"
+                onmouseover="this.style.textShadow='0 0 8px #ff4757'" onmouseout="this.style.textShadow='none'">ĐĂNG
+                XUẤT</a>
         </div>
     </header>
 
@@ -103,53 +292,95 @@
         <!-- SYSTEM STATUS ROW -->
         <div class="status-header">
             <div>
-                <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px;">TRẠNG THÁI</span><br>
-                <span id="connection-text" style="font-size: 1.3rem; color: #ff4757; font-weight: bold; text-shadow: 0 0 10px rgba(255,71,87,0.5);">MẤT KẾT NỐI</span>
+                <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px;">TRẠNG
+                    THÁI</span><br>
+                <span id="connection-text"
+                    style="font-size: 1.3rem; color: #ff4757; font-weight: bold; text-shadow: 0 0 10px rgba(255,71,87,0.5);">MẤT
+                    KẾT NỐI</span>
             </div>
             <div style="text-align: center;">
-                <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px;">ROBOT STATUS</span><br>
-                <span id="robot-status-text" style="font-size: 1.4rem; color: #cbd5e1; font-weight: bold;">---</span><br>
-                <span id="obstacle-warning" style="font-size: 0.9rem; color: #ff4757; font-weight: bold; text-shadow: 0 0 10px rgba(255,71,87,0.5); display: none;">⚠️ CÓ VẬT CẢN</span>
+                <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px;">ROBOT
+                    STATUS</span><br>
+                <div style="margin-top: 4px;">
+                    <span id="obstacle-warning"
+                        style="font-size: 0.85rem; color: #ff4757; font-weight: bold; text-shadow: 0 0 10px rgba(255,71,87,0.5); display: none; margin: 0 4px;">⚠️
+                        VẬT CẢN</span>
+                    <span id="rail-status-text"
+                        style="font-size: 0.85rem; color: #00d2d3; font-weight: bold; text-shadow: 0 0 10px rgba(0,210,211,0.5); margin: 0 4px;">🛤️
+                        TRÊN RAY</span>
+                </div>
             </div>
             <div style="text-align: center;">
-                <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px;">VẬN TỐC TỔNG</span><br>
-                <span id="robot-speed-text" style="font-size: 1.4rem; color: #2ed573; font-weight: bold; text-shadow: 0 0 10px rgba(46,213,115,0.4);">0.0 cm/s</span>
+                <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold; letter-spacing: 1px;">VẬN TỐC
+                    TỔNG</span><br>
+                <span id="robot-speed-text"
+                    style="font-size: 1.4rem; color: #2ed573; font-weight: bold; text-shadow: 0 0 10px rgba(46,213,115,0.4);">0.0
+                    mm/s</span>
             </div>
             <div style="text-align: right;">
-                        <div style="font-size: 0.9rem; color: #94a3b8; letter-spacing: 1px; margin-bottom: 5px;">MỨC PIN</div>
-                        <span id="robot-battery-text" style="font-size: 1.6rem; color: #2ed573; font-weight: bold; text-shadow: 0 0 10px rgba(46,213,115,0.4);">100%</span>
+                <div style="font-size: 0.9rem; color: #94a3b8; letter-spacing: 1px; margin-bottom: 5px;">MỨC PIN</div>
+                <span id="robot-battery-text"
+                    style="font-size: 1.6rem; color: #2ed573; font-weight: bold; text-shadow: 0 0 10px rgba(46,213,115,0.4);">100%</span>
             </div>
         </div>
 
         <!-- LEFT COLUMN: CONFIGURATION -->
         <div class="box" style="display: flex; flex-direction: column; gap: 20px;">
             <h3>⚙️ Cấu Hình Động Lực Học</h3>
-            
-            <div style="background: rgba(0,0,0,0.2); padding: 18px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.05);">
-                <label style="font-weight: bold; color: #00e5ff; cursor: pointer; display: flex; align-items: center; gap: 12px; font-size: 1.1rem; text-shadow: 0 0 5px rgba(0,229,255,0.3);">
-                    <input type="checkbox" id="pid-toggle" style="transform: scale(1.5); accent-color: #00e5ff;"> SỬ DỤNG PID
+
+            <div
+                style="background: rgba(0,0,0,0.2); padding: 18px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.05);">
+                <label
+                    style="font-weight: bold; color: #00e5ff; cursor: pointer; display: flex; align-items: center; gap: 12px; font-size: 1.1rem; text-shadow: 0 0 5px rgba(0,229,255,0.3);">
+                    <input type="checkbox" id="pid-toggle" style="transform: scale(1.5); accent-color: #00e5ff;"> SỬ
+                    DỤNG PID
                 </label>
-                <button class="btn-ctrl" onclick="openPidModal()" style="background: linear-gradient(135deg, #8e44ad, #9b59b6); padding: 10px 15px; font-size: 0.8rem;">Cài PID</button>
+                <button class="btn-ctrl" onclick="openPidModal()"
+                    style="background: linear-gradient(135deg, #8e44ad, #9b59b6); padding: 10px 15px; font-size: 0.8rem;">Cài
+                    PID</button>
             </div>
 
-            <div style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; text-align: center; border: 1px solid rgba(255,255,255,0.05);">
+            <div
+                style="background: rgba(0,0,0,0.2); padding: 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid rgba(255,255,255,0.05);">
+                <label
+                    style="font-weight: bold; color: #ffa502; display: flex; align-items: center; gap: 10px; font-size: 0.95rem;">
+                    🛞 KÍCH THƯỚC BÁNH:
+                </label>
+                <select id="wheel-select" onchange="changeWheelType(this.value)"
+                    style="background: #1e293b; color: #fff; border: 1px solid rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 8px; font-size: 0.95rem;">
+                    <option value="1">Tiêu chuẩn (118 mm)</option>
+                    <option value="2">Bánh nhỏ (66 mm)</option>
+                </select>
+            </div>
+
+            <div
+                style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; text-align: center; border: 1px solid rgba(255,255,255,0.05);">
                 <p style="margin-top: 0; color: #94a3b8;"><b id="speed-label">XUNG NỀN (0-255)</b></p>
                 <div style="display: flex; justify-content: center; gap: 15px; align-items: center;">
-                    <input type="number" id="pwm-input" min="0" max="255" value="200" style="width: 110px; font-size: 1.3rem; text-align: center;">
-                    <button class="btn-ctrl" onclick="setSpeed()" style="background: linear-gradient(135deg, #2c3e50, #34495e);">LƯU TỐC ĐỘ</button>
+                    <input type="number" id="pwm-input" min="0" max="255" value="200"
+                        style="width: 110px; font-size: 1.3rem; text-align: center;">
+                    <button class="btn-ctrl" onclick="setSpeed()"
+                        style="background: linear-gradient(135deg, #2c3e50, #34495e);">LƯU TỐC ĐỘ</button>
                 </div>
             </div>
-            
-            <div style="display: flex; justify-content: space-between; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
+
+            <div
+                style="display: flex; justify-content: space-between; background: rgba(0,0,0,0.2); padding: 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);">
                 <div style="text-align: left;">
-                    <span style="font-size: 0.9rem; font-weight: bold; color: #94a3b8; letter-spacing: 1px;">⚙ Bánh Trái</span>
-                    <div style="font-size: 1rem; margin-top: 8px;">Vận tốc: <b id="speed-l-text" style="color:#00e5ff;">0.0</b></div>
-                    <div style="font-size: 1rem; margin-top: 5px;">PWM ra: <b id="pwm-l-text" style="color:#ffa502;">0</b></div>
+                    <span style="font-size: 0.9rem; font-weight: bold; color: #94a3b8; letter-spacing: 1px;">⚙ Bánh
+                        Trái</span>
+                    <div style="font-size: 1rem; margin-top: 8px;">Vận tốc: <b id="speed-l-text"
+                            style="color:#00e5ff;">0.0</b></div>
+                    <div style="font-size: 1rem; margin-top: 5px;">PWM ra: <b id="pwm-l-text"
+                            style="color:#ffa502;">0</b></div>
                 </div>
                 <div style="text-align: right;">
-                    <span style="font-size: 0.9rem; font-weight: bold; color: #94a3b8; letter-spacing: 1px;">Bánh Phải ⚙</span>
-                    <div style="font-size: 1rem; margin-top: 8px;">Vận tốc: <b id="speed-r-text" style="color:#00e5ff;">0.0</b></div>
-                    <div style="font-size: 1rem; margin-top: 5px;">PWM ra: <b id="pwm-r-text" style="color:#ffa502;">0</b></div>
+                    <span style="font-size: 0.9rem; font-weight: bold; color: #94a3b8; letter-spacing: 1px;">Bánh Phải
+                        ⚙</span>
+                    <div style="font-size: 1rem; margin-top: 8px;">Vận tốc: <b id="speed-r-text"
+                            style="color:#00e5ff;">0.0</b></div>
+                    <div style="font-size: 1rem; margin-top: 5px;">PWM ra: <b id="pwm-r-text"
+                            style="color:#ffa502;">0</b></div>
                 </div>
             </div>
         </div>
@@ -157,55 +388,80 @@
         <!-- RIGHT COLUMN: ROUTE CONTROLS -->
         <div class="box">
             <h3 style="margin:0 0 20px 0;">🗺️ Biên Dịch Kịch Bản Lộ Trình</h3>
-            
+
             <!-- Route Input Mode -->
             <div class="mode-section">
                 <div class="mode-title">1. Nhập Kịch Bản</div>
-                <p style="font-size: 0.85rem; color: #94a3b8; margin-top: 0;">Nhập các lệnh, ngăn cách bởi ký tự <b>|</b></p>
-                <textarea id="route-input" rows="3">T,100|C,90|L,20</textarea>
-                
+                <p style="font-size: 0.85rem; color: #94a3b8; margin-top: 0;">Nhập các lệnh, ngăn cách bởi ký tự
+                    <b>|</b></p>
+                <textarea id="route-input" rows="3">T,1000|C,90|L,200</textarea>
+
                 <table class="route-guide-table">
-                    <tr><td><code>T,150</code></td><td>: Tiến 150cm</td><td><code>L,50</code></td><td>: Lùi 50cm</td></tr>
-                    <tr><td><code>C,90</code></td><td>: Xoay phải 90°</td><td><code>C,-90</code></td><td>: Xoay trái 90°</td></tr>
+                    <tr>
+                        <td><code>T,1500</code></td>
+                        <td>: Tiến 1500 mm</td>
+                        <td><code>L,500</code></td>
+                        <td>: Lùi 500 mm</td>
+                    </tr>
+                    <tr>
+                        <td><code>C,90</code></td>
+                        <td>: Xoay phải 90°</td>
+                        <td><code>C,-90</code></td>
+                        <td>: Xoay trái 90°</td>
+                    </tr>
                 </table>
             </div>
 
             <!-- Run Control Mode -->
             <div class="mode-section" style="margin-bottom: 0;">
                 <div class="mode-title">2. Kích Hoạt Lộ Trình</div>
-                <button class="btn-ctrl" onclick="uploadRouteMatrix()" style="background: linear-gradient(135deg, #2980b9, #2c3e50); width: 100%; margin-bottom: 20px; font-size: 1rem; padding: 15px;">⬇️ NẠP KỊCH BẢN XUỐNG ESP32</button>
-                
+                <button class="btn-ctrl" onclick="uploadRouteMatrix()"
+                    style="background: linear-gradient(135deg, #2980b9, #2c3e50); width: 100%; margin-bottom: 20px; font-size: 1rem; padding: 15px;">⬇️
+                    NẠP KỊCH BẢN XUỐNG ESP32</button>
+
                 <div style="display: flex; gap: 15px;">
-                    <button class="btn-ctrl" onclick="startRoute(false)" style="background: linear-gradient(135deg, #2ed573, #27ae60); flex: 1; padding: 15px; font-size: 1rem;">▶ CHẠY 1 LẦN</button>
-                    <button class="btn-ctrl" onclick="startRoute(true)" style="background: linear-gradient(135deg, #1abc9c, #16a085); flex: 1; padding: 15px; font-size: 1rem;">🔄 LẶP VÔ TẬN</button>
+                    <button class="btn-ctrl" onclick="startRoute(false)"
+                        style="background: linear-gradient(135deg, #2ed573, #27ae60); flex: 1; padding: 15px; font-size: 1rem;">▶
+                        CHẠY 1 LẦN</button>
+                    <button class="btn-ctrl" onclick="startRoute(true)"
+                        style="background: linear-gradient(135deg, #1abc9c, #16a085); flex: 1; padding: 15px; font-size: 1rem;">🔄
+                        LẶP VÔ TẬN</button>
                 </div>
-                <button class="btn-ctrl" onclick="sendControl('MOVE:STOP')" style="background: linear-gradient(135deg, #ff4757, #c0392b); width: 100%; margin-top: 20px; padding: 18px; font-size: 1.2rem; box-shadow: 0 4px 15px rgba(255,71,87,0.4);">🛑 DỪNG KHẨN CẤP LẬP TỨC</button>
+                <button class="btn-ctrl" onclick="sendControl('MOVE:STOP')"
+                    style="background: linear-gradient(135deg, #ff4757, #c0392b); width: 100%; margin-top: 20px; padding: 18px; font-size: 1.2rem; box-shadow: 0 4px 15px rgba(255,71,87,0.4);">🛑
+                    DỪNG KHẨN CẤP LẬP TỨC</button>
             </div>
         </div>
 
         <!-- HISTORY TABLE -->
         <div class="box history-box">
             <h3>📅 Nhật ký hành trình Lộ Trình (MySQL)</h3>
-            <div style="margin-bottom: 20px; display: flex; gap: 15px; align-items: center; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
-                <span style="font-weight: bold; color: #94a3b8;">Chọn ngày truy xuất:</span> 
+            <div
+                style="margin-bottom: 20px; display: flex; gap: 15px; align-items: center; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px;">
+                <span style="font-weight: bold; color: #94a3b8;">Chọn ngày truy xuất:</span>
                 <input type="date" id="history-date">
-                <button onclick="fetchHistory()" class="btn-ctrl" style="background: linear-gradient(135deg, #3498db, #2980b9); padding: 10px 20px;">TẢI DỮ LIỆU</button>
+                <button onclick="fetchHistory()" class="btn-ctrl"
+                    style="background: linear-gradient(135deg, #3498db, #2980b9); padding: 10px 20px;">TẢI DỮ
+                    LIỆU</button>
             </div>
-            <div style="max-height: 350px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; background: rgba(0,0,0,0.15);">
+            <div
+                style="max-height: 350px; overflow-y: auto; border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; background: rgba(0,0,0,0.15);">
                 <table>
                     <thead>
                         <tr>
                             <th>Thời gian</th>
                             <th>Quỹ đạo</th>
                             <th>Chế độ</th>
-                            <th>Vận tốc (cm/s)</th>
+                            <th>Vận tốc (mm/s)</th>
                             <th>Trái (V | PWM)</th>
                             <th>Phải (V | PWM)</th>
-                                <th>Mức Pin</th>
+                            <th>Mức Pin</th>
                         </tr>
                     </thead>
                     <tbody id="history-data">
-                        <tr><td colspan="7" style="color: #64748b; padding: 20px;">Hệ thống sẵn sàng tải dữ liệu...</td></tr>
+                        <tr>
+                            <td colspan="7" style="color: #64748b; padding: 20px;">Hệ thống sẵn sàng tải dữ liệu...</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -215,20 +471,24 @@
         <div class="box" style="grid-column: 1 / -1;">
             <h3 style="margin-top: 0; color: #2ed573;">📍 Bản Đồ Quỹ Đạo Thời Gian Thực (Dead Reckoning 2D)</h3>
             <div style="display: flex; gap: 20px;">
-                <div style="flex: 1; background: rgba(0,0,0,0.3); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); padding: 10px; position: relative; height: 500px; display: flex; justify-content: center; align-items: center; overflow: hidden;">
-                    <canvas id="agvMapCanvas" width="800" height="480" style="background: #0f172a; border-radius: 8px;"></canvas>
+                <div
+                    style="flex: 1; background: rgba(0,0,0,0.3); border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); padding: 10px; position: relative; height: 500px; display: flex; justify-content: center; align-items: center; overflow: hidden;">
+                    <canvas id="agvMapCanvas" width="800" height="480"
+                        style="background: #0f172a; border-radius: 8px;"></canvas>
                 </div>
                 <div style="width: 250px; display: flex; flex-direction: column; gap: 15px;">
                     <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px;">
-                        <span style="color: #94a3b8; font-size: 0.85rem;">TỌA ĐỘ HIỆN TẠI (cm)</span><br>
-                        <b style="color: #00e5ff; font-size: 1.5rem;" id="coord-x">X: 0.0</b><br>
-                        <b style="color: #00e5ff; font-size: 1.5rem;" id="coord-y">Y: 0.0</b>
+                        <span style="color: #94a3b8; font-size: 0.85rem;">TỌA ĐỘ HIỆN TẠI (mm)</span><br>
+                        <b style="color: #00e5ff; font-size: 1.5rem;" id="coord-x">X: 0.0 mm</b><br>
+                        <b style="color: #00e5ff; font-size: 1.5rem;" id="coord-y">Y: 0.0 mm</b>
                     </div>
                     <div style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 8px;">
                         <span style="color: #94a3b8; font-size: 0.85rem;">GÓC LỆCH YAW (độ)</span><br>
                         <b style="color: #ffa502; font-size: 1.5rem;" id="coord-yaw">0.0°</b>
                     </div>
-                    <button class="btn-ctrl" onclick="resetMap()" style="background: linear-gradient(135deg, #e74c3c, #c0392b); padding: 12px;">🔄 RESET BẢN ĐỒ</button>
+                    <button class="btn-ctrl" onclick="resetMap()"
+                        style="background: linear-gradient(135deg, #e74c3c, #c0392b); padding: 12px;">🔄 RESET BẢN
+                        ĐỒ</button>
                 </div>
             </div>
         </div>
@@ -239,31 +499,43 @@
         <div class="modal-content">
             <h3 style="color: white; margin-bottom: 10px;">⚙️ Hiệu chỉnh bộ lọc PID</h3>
             <p style="font-size:0.9rem; color:#94a3b8; margin-bottom: 5px;">Hệ số hiện tại đang lưu trên ESP32:</p>
-            <p id="modal-current-pid" style="font-size:1.2rem; color:#00e5ff; font-weight:bold; margin-top: 0; text-shadow: 0 0 8px rgba(0,229,255,0.4);">Kp: -- | Ki: -- | Kd: --</p>
+            <p id="modal-current-pid"
+                style="font-size:1.2rem; color:#00e5ff; font-weight:bold; margin-top: 0; text-shadow: 0 0 8px rgba(0,229,255,0.4);">
+                Kp: -- | Ki: -- | Kd: --</p>
             <hr style="border:0; border-top:1px dashed rgba(255,255,255,0.1); margin: 20px 0;">
             <div style="display:flex; justify-content:center; margin-bottom: 25px;">
                 <div class="pid-input-group">Kp<br><input type="number" id="modal-kp" step="0.1" value="1.8"></div>
                 <div class="pid-input-group">Ki<br><input type="number" id="modal-ki" step="0.01" value="0.12"></div>
                 <div class="pid-input-group">Kd<br><input type="number" id="modal-kd" step="0.01" value="0.04"></div>
             </div>
-            <button class="btn-ctrl" onclick="sendModalPid()" style="background: linear-gradient(135deg, #3498db, #2980b9); width: 100%; margin-bottom: 12px; padding: 15px; font-size: 1rem;">💾 NẠP HỆ SỐ MỚI</button>
-            <button class="btn-ctrl" onclick="closePidModal()" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); width: 100%; padding: 15px; font-size: 1rem;">ĐÓNG</button>
+            <button class="btn-ctrl" onclick="sendModalPid()"
+                style="background: linear-gradient(135deg, #3498db, #2980b9); width: 100%; margin-bottom: 12px; padding: 15px; font-size: 1rem;">💾
+                NẠP HỆ SỐ MỚI</button>
+            <button class="btn-ctrl" onclick="closePidModal()"
+                style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); width: 100%; padding: 15px; font-size: 1rem;">ĐÓNG</button>
         </div>
     </div>
 
     <!-- Màn hình chat nổi (Floating Chat) -->
-    <div id="chat-widget" style="position: fixed; bottom: 20px; right: 20px; width: 320px; background: rgba(15, 23, 42, 0.95); border: 1px solid #3498db; border-radius: 12px; display: flex; flex-direction: column; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-        <div style="background: #3498db; color: white; padding: 10px; font-weight: bold; border-top-left-radius: 10px; border-top-right-radius: 10px; display: flex; justify-content: space-between; cursor: pointer;" onclick="toggleChat()">
+    <div id="chat-widget"
+        style="position: fixed; bottom: 20px; right: 20px; width: 320px; background: rgba(15, 23, 42, 0.95); border: 1px solid #3498db; border-radius: 12px; display: flex; flex-direction: column; z-index: 1000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+        <div style="background: #3498db; color: white; padding: 10px; font-weight: bold; border-top-left-radius: 10px; border-top-right-radius: 10px; display: flex; justify-content: space-between; cursor: pointer;"
+            onclick="toggleChat()">
             <span>💬 LIÊN LẠC NỘI BỘ</span>
             <span id="chat-toggle-icon">▲</span>
         </div>
         <div id="chat-body" style="height: 300px; display: none; flex-direction: column;">
-            <div id="chat-messages" style="flex: 1; padding: 10px; overflow-y: auto; font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px;">
+            <div id="chat-messages"
+                style="flex: 1; padding: 10px; overflow-y: auto; font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px;">
                 <!-- Messages go here -->
             </div>
             <div style="padding: 10px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; gap: 5px;">
-                <input type="text" id="chat-input" placeholder="Nhập tin nhắn..." style="flex: 1; padding: 8px; border-radius: 4px; border: none; background: rgba(0,0,0,0.5); color: white;" onkeypress="if(event.key === 'Enter') sendChatMessage()">
-                <button class="btn-ctrl btn-info" style="width: auto; padding: 8px 12px; margin: 0; background: linear-gradient(135deg, #3498db, #2980b9); border:none; border-radius:4px; color:white; font-weight:bold; cursor:pointer;" onclick="sendChatMessage()">Gửi</button>
+                <input type="text" id="chat-input" placeholder="Nhập tin nhắn..."
+                    style="flex: 1; padding: 8px; border-radius: 4px; border: none; background: rgba(0,0,0,0.5); color: white;"
+                    onkeypress="if(event.key === 'Enter') sendChatMessage()">
+                <button class="btn-ctrl btn-info"
+                    style="width: auto; padding: 8px 12px; margin: 0; background: linear-gradient(135deg, #3498db, #2980b9); border:none; border-radius:4px; color:white; font-weight:bold; cursor:pointer;"
+                    onclick="sendChatMessage()">Gửi</button>
             </div>
         </div>
     </div>
@@ -278,7 +550,7 @@
         let myUsername = "user";
         let isLocked = false;
 
-        $.get('/api/users/me', function(data) {
+        $.get('/api/users/me', function (data) {
             myUsername = data.username || "user";
         });
 
@@ -308,8 +580,8 @@
             let html = '';
             chatHistory.forEach(msg => {
                 const isMe = msg.user === myUsername;
-                const time = new Date(msg.time).toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'});
-                
+                const time = new Date(msg.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
                 if (isMe) {
                     let seenText = msg.seenBy.length > 0 ? `<span style="color:#2ed573; font-size:0.7rem;">✓ Đã xem</span>` : `<span style="color:#94a3b8; font-size:0.7rem;">✓ Đã gửi</span>`;
                     html += `
@@ -328,7 +600,7 @@
             });
             $('#chat-messages').html(html);
             $('#chat-messages').scrollTop($('#chat-messages')[0].scrollHeight);
-            
+
             if (isChatOpen) markChatSeen();
         }
 
@@ -348,7 +620,7 @@
             $.ajax({
                 url: `${API_BASE}/api/set-pid`, type: 'POST', contentType: 'application/json',
                 data: JSON.stringify({ kp: $('#modal-kp').val(), ki: $('#modal-ki').val(), kd: $('#modal-kd').val() }),
-                success: (res) => { if(res.success) { alert("🎯 Nạp PID thành công!"); closePidModal(); }},
+                success: (res) => { if (res.success) { alert("🎯 Nạp PID thành công!"); closePidModal(); } },
                 complete: () => setTimeout(() => isLocked = false, 500)
             });
         }
@@ -358,7 +630,7 @@
             let val = parseInt($('#pwm-input').val());
             let isPID = $('#pid-toggle').is(':checked');
             if (isPID) {
-                if (val < 0 || val > 60) return alert("Tốc độ (cm/s) phải từ 0-60!");
+                if (val < 0 || val > 600) return alert("Tốc độ (mm/s) phải từ 0-600!");
                 sendControl(`SET_SPEED:${val}`);
             } else {
                 if (val < 0 || val > 255) return alert("PWM phải từ 0-255!");
@@ -368,7 +640,7 @@
 
         function uploadRouteMatrix() {
             const rawRoute = $('#route-input').val().trim();
-            if(!rawRoute) return alert("Vui lòng nhập chuỗi kịch bản!");
+            if (!rawRoute) return alert("Vui lòng nhập chuỗi kịch bản!");
             sendControl(`ROUTE:${rawRoute}`);
         }
 
@@ -377,8 +649,12 @@
             let type = isPID ? 'PID' : 'NOPID';
             let cmd = 'START_ROUTE:';
             if (isLoop) cmd += 'LOOP_';
-            cmd += type; 
+            cmd += type;
             sendControl(cmd);
+        }
+
+        function changeWheelType(val) {
+            sendControl(`SET_WHEEL:${val}`);
         }
 
         function sendControl(payload) {
@@ -394,8 +670,8 @@
         /* Fetch History */
         function fetchHistory() {
             const date = $('#history-date').val();
-            if(!date) return alert("Vui lòng chọn ngày!");
-            $.get(`${API_BASE}/api/history?date=${date}`, function(data) {
+            if (!date) return alert("Vui lòng chọn ngày!");
+            $.get(`${API_BASE}/api/history?date=${date}`, function (data) {
                 let html = "";
                 const filtered = data.filter(item => item.mode === 3);
                 if (filtered.length === 0) {
@@ -403,7 +679,7 @@
                 } else {
                     filtered.forEach(item => {
                         let st = item.status === "straight" ? "TIẾN" : item.status === "back" ? "LÙI" : item.status === "turn" ? "CUA" : "DỪNG";
-                        let modeTxt = (item.p_l > 0 && Math.abs((item.p_l * (300/330)) - item.p_r) <= 2) ? 
+                        let modeTxt = (item.p_l > 0 && Math.abs((item.p_l * (300 / 330)) - item.p_r) <= 2) ?
                             "<span style='color:#ffa502; font-weight:bold;'>Xung thô</span>" : "<span style='color:#2ed573; font-weight:bold;'>Có PID</span>";
                         html += `<tr>
                             <td style="color:#cbd5e1;">${new Date(item.ts).toLocaleTimeString()}</td>
@@ -424,26 +700,27 @@
         function connectWebDashboardWS() {
             const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
             const wsUrl = `${protocol}//${window.location.host}/ws`;
-            
+
             ws = new WebSocket(wsUrl);
-            
-            ws.onopen = function() {
-                $('#connection-text').text("HỆ THỐNG TRỰC TUYẾN").css('color', '#2ed573').css('text-shadow', '0 0 10px rgba(46,213,115,0.4)');
+
+            ws.onopen = function () {
+                $('#connection-text').text("ĐANG KẾT NỐI ESP32...").css('color', '#ffa502').css('text-shadow', '0 0 10px rgba(255,165,2,0.4)');
             };
 
-            ws.onmessage = function(event) {
+            ws.onmessage = function (event) {
                 try {
                     const data = JSON.parse(event.data);
-                    
+
                     if (data.chatHistory) {
                         renderChat(data.chatHistory);
                     }
 
-                    if(!data) return;
-                    
+                    if (!data) return;
+
                     let st = data.status || 'stop';
-                    let stTxt = st === 'straight' ? "ĐANG TIẾN" : st === 'back' ? "ĐANG LÙI" : st === 'turn' ? "ĐANG CUA" : "ĐANG DỪNG";
-                    let stColor = st === 'stop' ? '#cbd5e1' : '#2ed573';
+                    let isOffRail = (data.f_rail === 1 && data.b_rail === 1);
+                    let stTxt = st === 'straight' ? "ĐANG TIẾN" : st === 'back' ? "ĐANG LÙI" : st === 'turn' ? "ĐANG CUA" : (isOffRail ? "🔴 DỪNG (CUỐI RAY)" : "ĐANG DỪNG");
+                    let stColor = st === 'stop' ? (isOffRail ? '#ffa502' : '#cbd5e1') : '#2ed573';
                     if (st === 'OFFLINE') {
                         stTxt = "NGOẠI TUYẾN"; stColor = "#ff4757";
                         $('#connection-text').text("MẤT KẾT NỐI ESP32").css('color', '#ff4757').css('text-shadow', '0 0 10px rgba(255,71,87,0.5)');
@@ -458,6 +735,14 @@
                         $('#obstacle-warning').hide();
                     }
 
+                    if (st === 'OFFLINE') {
+                        $('#rail-status-text').text("---").css('color', '#cbd5e1').css('text-shadow', 'none');
+                    } else if (isOffRail) {
+                        $('#rail-status-text').text("🔴 CUỐI RAY / RỚT RAY").css('color', '#ffa502').css('text-shadow', '0 0 10px rgba(255,165,2,0.5)');
+                    } else {
+                        $('#rail-status-text').text("🛤️ TRÊN RAY").css('color', '#00d2d3').css('text-shadow', '0 0 10px rgba(0,210,211,0.5)');
+                    }
+
                     if (data.adminLock !== undefined) {
                         if (data.adminLock && myUsername !== 'admin') {
                             $('#lock-overlay').css('display', 'flex');
@@ -466,13 +751,13 @@
                         }
                     }
 
-                    $('#robot-speed-text').text((data.v_xm || 0).toFixed(1) + ' cm/s');
-                    
+                    $('#robot-speed-text').text((data.v_xm || 0).toFixed(1) + ' mm/s');
+
                     const bat = data.battery || 0;
                     let batColor = '#2ed573';
                     if (bat < 20) batColor = '#ff4757';
                     else if (bat < 50) batColor = '#ffa502';
-                    
+
                     $('#robot-battery-text').text(bat.toFixed(1) + '%').css('color', batColor);
                     $('#speed-l-text').text((data.v_l || 0).toFixed(1)); $('#pwm-l-text').text(data.p_l || 0);
                     $('#speed-r-text').text((data.v_r || 0).toFixed(1)); $('#pwm-r-text').text(data.p_r || 0);
@@ -483,6 +768,7 @@
                     }
 
                     // Update Map Data
+                    if (data.status !== undefined) mapStatus = data.status;
                     if (data.v_xm !== undefined) {
                         lastVxm = data.status === 'back' ? -data.v_xm : data.v_xm;
                         if (data.status === 'stop') lastVxm = 0;
@@ -492,36 +778,162 @@
                         $('#coord-yaw').text(`${data.yaw.toFixed(1)}°`);
                     }
 
-                } catch(e) {}
+                } catch (e) { }
             };
-            
-            ws.onerror = function() {
+
+            ws.onerror = function () {
                 $('#connection-text').text("MẤT KẾT NỐI SERVER").css('color', '#ff4757').css('text-shadow', '0 0 10px rgba(255,71,87,0.5)');
             };
-            
-            ws.onclose = function() {
+
+            ws.onclose = function () {
                 $('#connection-text').text("MẤT KẾT NỐI SERVER").css('color', '#ff4757').css('text-shadow', '0 0 10px rgba(255,71,87,0.5)');
                 setTimeout(connectWebDashboardWS, 2000); // Thử kết nối lại
             };
         }
 
-        $(document).ready(function() {
+        /* 2D DEAD RECKONING MAP (4000x4000 mm) */
+        let lastVxm = 0;
+        let currentYaw = 0;
+        let mapPosX = 0;
+        let mapPosY = 0;
+        let mapPathPoints = [{ x: 0, y: 0 }];
+        let lastMapTime = Date.now();
+        let mapStatus = "stop";
+
+        function initMap() {
+            const canvas = document.getElementById('agvMapCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            setInterval(() => {
+                const now = Date.now();
+                const dt = (now - lastMapTime) / 1000.0;
+                lastMapTime = now;
+
+                if (lastVxm !== 0 && mapStatus !== 'stop' && mapStatus !== 'OFFLINE') {
+                    const yawRad = currentYaw * Math.PI / 180.0;
+                    mapPosX += (lastVxm * Math.cos(yawRad)) * dt;
+                    mapPosY += (lastVxm * Math.sin(yawRad)) * dt;
+
+                    mapPathPoints.push({ x: mapPosX, y: mapPosY });
+                    if (mapPathPoints.length > 600) {
+                        mapPathPoints.shift();
+                    }
+                }
+
+                $('#coord-x').text(`X: ${mapPosX.toFixed(1)} mm`);
+                $('#coord-y').text(`Y: ${mapPosY.toFixed(1)} mm`);
+
+                drawMap(ctx, canvas.width, canvas.height);
+            }, 50);
+        }
+
+        function resetMap() {
+            mapPosX = 0;
+            mapPosY = 0;
+            mapPathPoints = [{ x: 0, y: 0 }];
+            $('#coord-x').text('X: 0.0 mm');
+            $('#coord-y').text('Y: 0.0 mm');
+        }
+
+        function drawMap(ctx, width, height) {
+            ctx.clearRect(0, 0, width, height);
+
+            const scale = 0.11; // 440px / 4000mm -> 4000x4000mm fits perfectly in 800x480 canvas
+            const centerX = width / 2;
+            const centerY = height / 2;
+
+            // 1. Grid lines (every 500 mm = 55 px)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+            ctx.lineWidth = 1;
+            const gridStepPx = 500 * scale;
+            for (let x = centerX % gridStepPx; x < width; x += gridStepPx) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+            }
+            for (let y = centerY % gridStepPx; y < height; y += gridStepPx) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+            }
+
+            // 2. 4000x4000 mm Working Boundary Box (-2000 to +2000 mm)
+            const boxHalfPx = 2000 * scale;
+            ctx.strokeStyle = 'rgba(0, 229, 255, 0.4)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 6]);
+            ctx.strokeRect(centerX - boxHalfPx, centerY - boxHalfPx, boxHalfPx * 2, boxHalfPx * 2);
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = 'rgba(0, 229, 255, 0.8)';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillText('Vùng hoạt động chuẩn: 4000 x 4000 mm', centerX - boxHalfPx + 10, centerY - boxHalfPx + 20);
+
+            // 3. Center Axes (0, 0)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(0, centerY); ctx.lineTo(width, centerY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(centerX, 0); ctx.lineTo(centerX, height); ctx.stroke();
+
+            // 4. Trajectory Path
+            if (mapPathPoints.length > 1) {
+                ctx.strokeStyle = '#00e5ff';
+                ctx.lineWidth = 2.5;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(centerX + mapPathPoints[0].x * scale, centerY - mapPathPoints[0].y * scale);
+                for (let i = 1; i < mapPathPoints.length; i++) {
+                    ctx.lineTo(centerX + mapPathPoints[i].x * scale, centerY - mapPathPoints[i].y * scale);
+                }
+                ctx.stroke();
+            }
+
+            // 5. AGV Robot Dot
+            const agvScreenX = centerX + mapPosX * scale;
+            const agvScreenY = centerY - mapPosY * scale;
+
+            ctx.fillStyle = '#2ed573';
+            ctx.beginPath();
+            ctx.arc(agvScreenX, agvScreenY, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 6. AGV Direction Arrow
+            const yawRad = currentYaw * Math.PI / 180.0;
+            const arrowLen = 22;
+            const endX = agvScreenX + arrowLen * Math.cos(yawRad);
+            const endY = agvScreenY - arrowLen * Math.sin(yawRad);
+
+            ctx.strokeStyle = '#ffa502';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(agvScreenX, agvScreenY);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+        }
+
+        $(document).ready(function () {
             sendControl('MODE:3');
-            $('#pid-toggle').change(function() {
+            $('#pid-toggle').change(function () {
                 let isPID = $(this).is(':checked');
-                $('#speed-label').text(isPID ? 'TỐC ĐỘ MỤC TIÊU (0-60 cm/s)' : 'XUNG NỀN (0-255)');
-                $('#pwm-input').val(isPID ? 20 : 200);
+                $('#speed-label').text(isPID ? 'TỐC ĐỘ MỤC TIÊU (0-600 mm/s)' : 'XUNG NỀN (0-255)');
+                $('#pwm-input').val(isPID ? 200 : 200);
             });
-            setTimeout(() => { connectWebDashboardWS(); }, 1000); 
+            setTimeout(() => { connectWebDashboardWS(); }, 1000);
             initMap();
         });
     </script>
 
     <!-- Màn hình Lockdown (Bảo trì) -->
-    <div id="lock-overlay" style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:3000;">
-        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#f39c12" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:20px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-        <h1 style="color:#f39c12; letter-spacing:2px; text-shadow:0 0 20px rgba(243,156,18,0.5);">🚧 HỆ THỐNG ĐANG BẢO TRÌ</h1>
-        <p style="color:#cbd5e1; font-size:1.1rem; max-width:600px; text-align:center;">Quyền điều khiển đã bị tạm khóa bởi Quản trị viên (Admin) để xử lý sự cố. Bạn vẫn có thể sử dụng khung Chat nội bộ bên dưới.</p>
+    <div id="lock-overlay"
+        style="position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); display:none; flex-direction:column; justify-content:center; align-items:center; z-index:3000;">
+        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#f39c12" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:20px;">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <h1 style="color:#f39c12; letter-spacing:2px; text-shadow:0 0 20px rgba(243,156,18,0.5);">🚧 HỆ THỐNG ĐANG BẢO
+            TRÌ</h1>
+        <p style="color:#cbd5e1; font-size:1.1rem; max-width:600px; text-align:center;">Quyền điều khiển đã bị tạm khóa
+            bởi Quản trị viên (Admin) để xử lý sự cố. Bạn vẫn có thể sử dụng khung Chat nội bộ bên dưới.</p>
     </div>
 </body>
+
 </html>

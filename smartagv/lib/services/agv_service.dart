@@ -191,10 +191,19 @@ class AgvService {
   }
 
   // ==========================
-  // CÀI ĐẶT TỐC ĐỘ (cm/s)
+  // CÀI ĐẶT TỐC ĐỘ (mm/s) & BÁNH XE
   // ==========================
   static Future<void> setSpeed(int speed) async {
     await sendRawCommand("SET_SPEED:$speed");
+  }
+
+  static Future<void> setWheelType(int wheelType) async {
+    // 1: Bánh 118mm, 2: Bánh 66mm
+    await sendRawCommand("SET_WHEEL:$wheelType");
+  }
+
+  static Future<void> startAutoTune({int speed = 200}) async {
+    await sendRawCommand("AUTOTUNE:START,$speed");
   }
 
   // ==========================

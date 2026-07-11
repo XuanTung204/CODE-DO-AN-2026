@@ -128,12 +128,13 @@
                         <span id="connection-text" style="font-size: 1.2rem; color: #ff4757; font-weight: bold;">MẤT KẾT NỐI</span>
                     </div>
                     <div>
-                        <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold;">CHẾ ĐỘ</span><br>
-                        <span id="robot-status-text" style="font-size: 1.2rem; color: #cbd5e1; font-weight: bold;">---</span>
+                        <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold;">CHẾ ĐỘ / RAY</span><br>
+                        <span id="robot-status-text" style="font-size: 1.1rem; color: #cbd5e1; font-weight: bold;">---</span><br>
+                        <span id="rail-status-text" style="font-size: 0.8rem; color: #00d2d3; font-weight: bold;">🛤️ TRÊN RAY</span>
                     </div>
                     <div>
                         <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold;">TỐC ĐỘ</span><br>
-                        <span id="robot-speed-text" style="font-size: 1.2rem; color: #2ed573; font-weight: bold;">0.0 cm/s</span>
+                        <span id="robot-speed-text" style="font-size: 1.2rem; color: #2ed573; font-weight: bold;">0.0 mm/s</span>
                     </div>
                     <div>
                         <span style="color: #94a3b8; font-size: 0.8rem; font-weight: bold;">MỨC PIN</span><br>
@@ -358,13 +359,20 @@
                         if (st === 'OFFLINE') {
                             $('#connection-text').text("OFFLINE").css('color', '#ff4757');
                             $('#robot-status-text').text("NGOẠI TUYẾN");
+                            $('#rail-status-text').text("---").css('color', '#cbd5e1');
                         } else {
                             $('#connection-text').text("ONLINE").css('color', '#2ed573');
-                            let stTxt = st === 'straight' ? "ĐANG TIẾN" : st === 'back' ? "ĐANG LÙI" : st === 'turn' ? "ĐANG CUA" : "ĐANG DỪNG";
+                            let isOffRail = (data.f_rail === 1 && data.b_rail === 1);
+                            let stTxt = st === 'straight' ? "ĐANG TIẾN" : st === 'back' ? "ĐANG LÙI" : st === 'turn' ? "ĐANG CUA" : (isOffRail ? "🔴 DỪNG (CUỐI RAY)" : "ĐANG DỪNG");
                             $('#robot-status-text').text(stTxt);
+                            if (isOffRail) {
+                                $('#rail-status-text').text("🔴 CUỐI RAY / RỚT RAY").css('color', '#ffa502');
+                            } else {
+                                $('#rail-status-text').text("🛤️ TRÊN RAY").css('color', '#00d2d3');
+                            }
                         }
                         
-                        $('#robot-speed-text').text((data.v_xm || 0).toFixed(1) + ' cm/s');
+                        $('#robot-speed-text').text((data.v_xm || 0).toFixed(1) + ' mm/s');
                         $('#robot-battery-text').text((data.battery || 0).toFixed(1) + '%');
                         
                         updateCharts(data.battery || 0, data.ls || 0);
@@ -417,15 +425,15 @@
         function uploadOTA() {
             const fileInput = document.getElementById('ota-file');
             if (fileInput.files.length === 0) return alert("Vui lòng chọn file .bin");
+            const ip = $('#espIpGateway').val() || "10.253.61.71";
+            if (!ip) return alert("Vui lòng cấu hình IP ESP32 trước!");
             const file = fileInput.files[0];
-            const formData = new FormData();
-            formData.append('firmware', file);
-            $('#ota-status').text('Đang tải lên và cập nhật...').css('color', '#ffa502');
+            $('#ota-status').text('Đang tải lên và cập nhật tới ESP32 (' + ip + ')...').css('color', '#ffa502');
             
             $.ajax({
-                url: '/api/update', type: 'POST', data: formData, processData: false, contentType: false,
-                success: function(res) { $('#ota-status').text(res.message).css('color', '#2ed573'); },
-                error: function(err) { $('#ota-status').text('Lỗi cập nhật!').css('color', '#ff4757'); }
+                url: `http://${ip}/api/update`, type: 'POST', data: file, processData: false, contentType: 'application/octet-stream',
+                success: function(res) { $('#ota-status').text("✅ Cập nhật OTA thành công! ESP32 đang khởi động lại...").css('color', '#2ed573'); },
+                error: function(err) { $('#ota-status').text('❌ Lỗi cập nhật OTA tới ESP32 (' + ip + ')!').css('color', '#ff4757'); }
             });
         }
 

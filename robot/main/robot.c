@@ -16,15 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-
 static const char *TAG = "ROBOT_CORE";
-
-// ==========================================
-// CẤU HÌNH CHẾ ĐỘ TEST (BỎ QUA CẢM BIẾN)
-// ==========================================
-// Đổi giá trị này thành 1 nếu bạn rút toàn bộ cảm biến ra và muốn xe vẫn chạy
-// được để test code. Đổi lại thành 0 khi cắm cảm biến thực tế.
-#define IGNORE_SENSORS 1
 
 // ==========================================
 // 1. CẤU HÌNH PINOUT & THÔNG SỐ VẬT LÝ
@@ -55,21 +47,22 @@ static const char *TAG = "ROBOT_CORE";
 #define UART_TX_GPIO 17
 #define UART_RX_GPIO 16
 #define BATTERY_ADC_CHANNEL ADC1_CHANNEL_6 // Chân GPIO 34
+#define RIGHT_MOTOR_COMPENSATION 0.85 // Tỷ lệ bù xung cho động cơ phải
 
 #define MPU6050_ADDR 0x68
 const int TIME_STEP_MS = 50;
 const int PWM_PERIOD = 255;
 
-const float WHEEL_DIAMETER_CM = 11.8;
 const float TEETH_COUNT = 18.0;
-#define DIST_PER_PULSE 2.0595
+// Quãng đường đi được trong 1 xung (mặc định bánh 118mm = 20.5949 mm)
 
 typedef enum {
   STATE_STOP,
   STATE_STRAIGHT,
   STATE_BACK,
   STATE_PRE_TURN,
-  STATE_TURN
+  STATE_TURN,
+  STATE_AUTOTUNE
 } robot_state_t;
 
 typedef struct {
@@ -82,21 +75,25 @@ typedef struct {
 typedef struct {
   int mode;
   int target_pwm_raw;
-  float target_speed_cms;
+  float target_speed_mms; // Tốc độ mục tiêu (mm/s)
   float yaw_target;
   float yaw_current;
-  float absolute_yaw;
   robot_state_t state;
   bool is_locked;
 
   bool mode3_use_pid;
   bool route_loop;
 
-  float target_distance_cm;
+  int wheel_type;       // 1: Bánh 118mm, 2: Bánh 66mm
+  float dist_per_pulse; // Quãng đường (mm) cho 1 xung
+
+  float target_distance_mm; // Quãng đường mục tiêu (mm)
   volatile uint32_t pulses_l;
   volatile uint32_t pulses_r;
 
   float kp, ki, kd;
+  float kp_118, ki_118, kd_118; // PID profile cho bánh 118mm
+  float kp_66, ki_66, kd_66;    // PID profile cho bánh 66mm
   float integral_l, integral_r;
   float prev_err_l, prev_err_r;
 
@@ -120,13 +117,14 @@ void update_status_lights(void);
 // Biến toàn cục
 robot_data_t robot = {.mode = 0,
                       .target_pwm_raw = 255,
-                      .target_speed_cms = 20.0,
+                      .target_speed_mms = 200.0, // Mặc định 200 mm/s (20 cm/s)
                       .yaw_target = 0,
                       .yaw_current = 0,
-                      .absolute_yaw = 0,
                       .state = STATE_STOP,
                       .is_locked = true,
-                      .target_distance_cm = 0,
+                      .wheel_type = 1,
+                      .dist_per_pulse = 20.5949f, // (pi * 118.0) / 18 (mm/xung)
+                      .target_distance_mm = 0,
                       .pulses_l = 0,
                       .pulses_r = 0,
                       .mode3_use_pid = true,
@@ -134,6 +132,12 @@ robot_data_t robot = {.mode = 0,
                       .kp = 3.0,
                       .ki = 3.0,
                       .kd = 0.0,
+                      .kp_118 = 3.0,
+                      .ki_118 = 3.0,
+                      .kd_118 = 0.0,
+                      .kp_66 = 3.0,
+                      .ki_66 = 3.0,
+                      .kd_66 = 0.0,
                       .current_pwm_l = 0,
                       .current_pwm_r = 0,
                       .real_speed_l = 0.0,
@@ -147,11 +151,27 @@ int route_size = 0;
 int current_route_idx = -1;
 bool is_route_running = false;
 
+typedef struct {
+  bool running;
+  float target_speed;
+  int relay_step;
+  int base_pwm;
+  float peak_max;
+  float peak_min;
+  int64_t last_cross_time;
+  float sum_Tu;
+  float sum_a;
+  int cycles_count;
+  bool relay_state;
+} autotune_t;
+autotune_t autotune = {0};
+
 volatile uint32_t dt_us_l = 0;
 volatile uint32_t dt_us_r = 0;
 
 SemaphoreHandle_t xMutex;
 mcpwm_cmpr_handle_t cmpr_l_f, cmpr_l_r, cmpr_r_f, cmpr_r_r;
+mcpwm_gen_handle_t glf, glr, grf, grr;
 i2c_master_dev_handle_t mpu_h;
 float gyro_z_offset = 0;
 
@@ -226,29 +246,35 @@ void execute_route_step(int idx) {
 
   if (robot_route[idx].action_type == 1) {
     robot.state = STATE_STRAIGHT;
-    robot.target_distance_cm = robot_route[idx].value;
+    robot.target_distance_mm = robot_route[idx].value; // Đơn vị mm
   } else if (robot_route[idx].action_type == 2) {
     robot.state = STATE_PRE_TURN;
     robot.yaw_target = robot_route[idx].value;
   } else if (robot_route[idx].action_type == 3) {
     robot.state = STATE_STRAIGHT;
-    robot.target_distance_cm = 99999.0; // Đi thẳng chờ Tụt Ray
+    robot.target_distance_mm = 999999.0; // Đi thẳng chờ Tụt Ray
   } else if (robot_route[idx].action_type == 4) {
     robot.state = STATE_BACK;
-    robot.target_distance_cm = robot_route[idx].value;
+    robot.target_distance_mm = robot_route[idx].value;
   } else if (robot_route[idx].action_type == 5) {
     robot.state = STATE_STRAIGHT;
-    robot.target_distance_cm = 99999.0; // Đi thẳng chờ Đụng Hành Trình
+    robot.target_distance_mm = 999999.0; // Đi thẳng chờ Đụng Hành Trình
   } else if (robot_route[idx].action_type == 6) {
     robot.state = STATE_BACK;
-    robot.target_distance_cm = 99999.0; // 🛠️ Lùi chờ Tụt Ray (BRAY)
+    robot.target_distance_mm = 999999.0; // 🛠️ Lùi chờ Tụt Ray (BRAY)
+  } else if (robot_route[idx].action_type == 7) {
+    robot.state = STATE_STRAIGHT;
+    robot.target_distance_mm = 999999.0; // 🛠️ Tiến lên ray / gặp ray (ERAY/TRAY)
+  } else if (robot_route[idx].action_type == 8) {
+    robot.state = STATE_BACK;
+    robot.target_distance_mm = 999999.0; // 🛠️ Lùi lên ray / gặp ray (BERAY/LRAY)
   }
 }
 
 void reset_robot_state_internal(void) {
   set_motors(0, 0);
   robot.state = STATE_STOP;
-  robot.target_distance_cm = 0;
+  robot.target_distance_mm = 0;
   robot.yaw_target = 0;
   robot.pulses_l = 0;
   robot.pulses_r = 0;
@@ -260,31 +286,67 @@ void reset_robot_state_internal(void) {
   robot.current_pwm_r = 0;
   is_route_running = false;
   current_route_idx = -1;
-  route_size = 0;
   robot.route_loop = false;
+  autotune.running = false;
 }
 
 void save_config_to_nvs() {
   nvs_handle_t my_handle;
   if (nvs_open("storage", NVS_READWRITE, &my_handle) == ESP_OK) {
-    int mode_to_save;
+    int mode_to_save, wheel_to_save;
     float kp_to_save, ki_to_save, kd_to_save;
+    float kp1_save, ki1_save, kd1_save;
+    float kp2_save, ki2_save, kd2_save;
 
-    if (xMutex != NULL) xSemaphoreTake(xMutex, portMAX_DELAY);
+    if (xMutex != NULL)
+      xSemaphoreTake(xMutex, portMAX_DELAY);
     mode_to_save = robot.mode;
+    wheel_to_save = robot.wheel_type;
     kp_to_save = robot.kp;
     ki_to_save = robot.ki;
     kd_to_save = robot.kd;
-    if (xMutex != NULL) xSemaphoreGive(xMutex);
+    if (wheel_to_save == 2) {
+      robot.kp_66 = robot.kp;
+      robot.ki_66 = robot.ki;
+      robot.kd_66 = robot.kd;
+    } else {
+      robot.kp_118 = robot.kp;
+      robot.ki_118 = robot.ki;
+      robot.kd_118 = robot.kd;
+    }
+    kp1_save = robot.kp_118;
+    ki1_save = robot.ki_118;
+    kd1_save = robot.kd_118;
+    kp2_save = robot.kp_66;
+    ki2_save = robot.ki_66;
+    kd2_save = robot.kd_66;
+    if (xMutex != NULL)
+      xSemaphoreGive(xMutex);
 
     nvs_set_i32(my_handle, "mode", mode_to_save);
-    uint32_t kp_bits, ki_bits, kd_bits;
-    memcpy(&kp_bits, &kp_to_save, sizeof(float));
-    memcpy(&ki_bits, &ki_to_save, sizeof(float));
-    memcpy(&kd_bits, &kd_to_save, sizeof(float));
-    nvs_set_u32(my_handle, "kp", kp_bits);
-    nvs_set_u32(my_handle, "ki", ki_bits);
-    nvs_set_u32(my_handle, "kd", kd_bits);
+    nvs_set_i32(my_handle, "wheel", wheel_to_save);
+    uint32_t b1, b2, b3;
+    memcpy(&b1, &kp_to_save, 4);
+    memcpy(&b2, &ki_to_save, 4);
+    memcpy(&b3, &kd_to_save, 4);
+    nvs_set_u32(my_handle, "kp", b1);
+    nvs_set_u32(my_handle, "ki", b2);
+    nvs_set_u32(my_handle, "kd", b3);
+
+    memcpy(&b1, &kp1_save, 4);
+    memcpy(&b2, &ki1_save, 4);
+    memcpy(&b3, &kd1_save, 4);
+    nvs_set_u32(my_handle, "kp1", b1);
+    nvs_set_u32(my_handle, "ki1", b2);
+    nvs_set_u32(my_handle, "kd1", b3);
+
+    memcpy(&b1, &kp2_save, 4);
+    memcpy(&b2, &ki2_save, 4);
+    memcpy(&b3, &kd2_save, 4);
+    nvs_set_u32(my_handle, "kp2", b1);
+    nvs_set_u32(my_handle, "ki2", b2);
+    nvs_set_u32(my_handle, "kd2", b3);
+
     nvs_commit(my_handle);
     nvs_close(my_handle);
   }
@@ -299,13 +361,44 @@ void load_config_from_nvs() {
       if (robot.mode != 0)
         robot.is_locked = false;
     }
-    uint32_t kp_bits, ki_bits, kd_bits;
-    if (nvs_get_u32(my_handle, "kp", &kp_bits) == ESP_OK)
-      memcpy(&robot.kp, &kp_bits, sizeof(float));
-    if (nvs_get_u32(my_handle, "ki", &ki_bits) == ESP_OK)
-      memcpy(&robot.ki, &ki_bits, sizeof(float));
-    if (nvs_get_u32(my_handle, "kd", &kd_bits) == ESP_OK)
-      memcpy(&robot.kd, &kd_bits, sizeof(float));
+    int32_t wheel_val = 1;
+    if (nvs_get_i32(my_handle, "wheel", &wheel_val) == ESP_OK) {
+      robot.wheel_type = wheel_val;
+      if (wheel_val == 2)
+        robot.dist_per_pulse = 11.5192f; // Bánh 66mm (mm/xung)
+      else
+        robot.dist_per_pulse = 20.5949f; // Bánh 118mm (mm/xung)
+    }
+    uint32_t b1, b2, b3;
+    if (nvs_get_u32(my_handle, "kp1", &b1) == ESP_OK)
+      memcpy(&robot.kp_118, &b1, 4);
+    else if (nvs_get_u32(my_handle, "kp", &b1) == ESP_OK)
+      memcpy(&robot.kp_118, &b1, 4);
+    if (nvs_get_u32(my_handle, "ki1", &b2) == ESP_OK)
+      memcpy(&robot.ki_118, &b2, 4);
+    else if (nvs_get_u32(my_handle, "ki", &b2) == ESP_OK)
+      memcpy(&robot.ki_118, &b2, 4);
+    if (nvs_get_u32(my_handle, "kd1", &b3) == ESP_OK)
+      memcpy(&robot.kd_118, &b3, 4);
+    else if (nvs_get_u32(my_handle, "kd", &b3) == ESP_OK)
+      memcpy(&robot.kd_118, &b3, 4);
+
+    if (nvs_get_u32(my_handle, "kp2", &b1) == ESP_OK)
+      memcpy(&robot.kp_66, &b1, 4);
+    if (nvs_get_u32(my_handle, "ki2", &b2) == ESP_OK)
+      memcpy(&robot.ki_66, &b2, 4);
+    if (nvs_get_u32(my_handle, "kd2", &b3) == ESP_OK)
+      memcpy(&robot.kd_66, &b3, 4);
+
+    if (robot.wheel_type == 2) {
+      robot.kp = robot.kp_66;
+      robot.ki = robot.ki_66;
+      robot.kd = robot.kd_66;
+    } else {
+      robot.kp = robot.kp_118;
+      robot.ki = robot.ki_118;
+      robot.kd = robot.kd_118;
+    }
     nvs_close(my_handle);
   }
 }
@@ -315,6 +408,14 @@ void load_config_from_nvs() {
 // ==========================================
 void set_motors(int pL, int pR) {
   pR = -pR;
+  if (pR != 0) {
+    pR = (int)((float)pR * RIGHT_MOTOR_COMPENSATION);
+  }
+  if (pL > 255) pL = 255;
+  if (pL < -255) pL = -255;
+  if (pR > 255) pR = 255;
+  if (pR < -255) pR = -255;
+
   if (pL >= 0) {
     mcpwm_comparator_set_compare_value(cmpr_l_f, (pL > 255) ? 255 : pL);
     mcpwm_comparator_set_compare_value(cmpr_l_r, 0);
@@ -396,7 +497,7 @@ void init_hardware() {
 
   // 4. Cấu hình ADC
   adc1_config_width(ADC_WIDTH_BIT_12);
-  adc1_config_channel_atten(BATTERY_ADC_CHANNEL, ADC_ATTEN_DB_11);
+  adc1_config_channel_atten(BATTERY_ADC_CHANNEL, ADC_ATTEN_DB_12);
 
   // 5. Cấu hình PWM
   mcpwm_timer_handle_t tmr;
@@ -419,7 +520,6 @@ void init_hardware() {
   mcpwm_new_comparator(op_r, &c_c, &cmpr_r_f);
   mcpwm_new_comparator(op_r, &c_c, &cmpr_r_r);
 
-  mcpwm_gen_handle_t glf, glr, grf, grr;
   mcpwm_generator_config_t g_c;
   g_c.gen_gpio_num = L_RPWM_GPIO;
   mcpwm_new_generator(op_l, &g_c, &glf);
@@ -494,13 +594,32 @@ void process_command(char *cmd_str) {
     }
   }
   if ((ptr = strstr(cmd_str, "SET_PID:"))) {
-    if (sscanf(ptr, "SET_PID:%f,%f,%f", &val1, &val2, &val3) == 3) {
-      robot.kp = val1;
-      robot.ki = val2;
-      robot.kd = val3;
-      robot.integral_l = 0;
-      robot.integral_r = 0;
-      need_save = true;
+    char *p = ptr + 8;
+    char *c1 = strchr(p, ',');
+    if (c1) {
+      char *c2 = strchr(c1 + 1, ',');
+      if (c2) {
+        *c1 = '\0';
+        *c2 = '\0';
+        val1 = atof(p);
+        val2 = atof(c1 + 1);
+        val3 = atof(c2 + 1);
+        robot.kp = val1;
+        robot.ki = val2;
+        robot.kd = val3;
+        if (robot.wheel_type == 2) {
+          robot.kp_66 = val1;
+          robot.ki_66 = val2;
+          robot.kd_66 = val3;
+        } else {
+          robot.kp_118 = val1;
+          robot.ki_118 = val2;
+          robot.kd_118 = val3;
+        }
+        robot.integral_l = 0;
+        robot.integral_r = 0;
+        need_save = true;
+      }
     }
   }
   if ((ptr = strstr(cmd_str, "SET_PWM:"))) {
@@ -509,72 +628,144 @@ void process_command(char *cmd_str) {
       robot.target_pwm_raw = int_val;
     }
   }
-  if ((ptr = strstr(cmd_str, "SET_SPEED:"))) {
-    if (sscanf(ptr, "SET_SPEED:%d", &int_val) == 1 && int_val >= 0 &&
-        int_val <= 60) {
-      robot.target_speed_cms = (float)int_val;
+  if ((ptr = strstr(cmd_str, "SET_WHEEL:"))) {
+    int w_val = 1;
+    if (sscanf(ptr, "SET_WHEEL:%d", &w_val) == 1 &&
+        (w_val == 1 || w_val == 2)) {
+      if (robot.wheel_type == 2) {
+        robot.kp_66 = robot.kp;
+        robot.ki_66 = robot.ki;
+        robot.kd_66 = robot.kd;
+      } else {
+        robot.kp_118 = robot.kp;
+        robot.ki_118 = robot.ki;
+        robot.kd_118 = robot.kd;
+      }
+      robot.wheel_type = w_val;
+      if (w_val == 2) {
+        robot.dist_per_pulse = 11.5192f; // Bánh 66mm (mm/xung)
+        robot.kp = robot.kp_66;
+        robot.ki = robot.ki_66;
+        robot.kd = robot.kd_66;
+      } else {
+        robot.dist_per_pulse = 20.5949f; // Bánh 118mm (mm/xung)
+        robot.kp = robot.kp_118;
+        robot.ki = robot.ki_118;
+        robot.kd = robot.kd_118;
+      }
+      robot.integral_l = 0;
+      robot.integral_r = 0;
+      need_save = true;
     }
   }
-  if ((ptr = strstr(cmd_str, "ROUTE:"))) {
-    char *token;
+  if ((ptr = strstr(cmd_str, "SET_SPEED:"))) {
+    if (sscanf(ptr, "SET_SPEED:%d", &int_val) == 1 && int_val >= 0 &&
+        int_val <= 600) {
+      robot.target_speed_mms = (float)int_val; // Đơn vị mm/s
+    }
+  }
+  if ((ptr = strstr(cmd_str, "AUTOTUNE:START"))) {
+    float spd = 200.0f;
+    char *comma = strchr(ptr, ',');
+    if (comma && (val1 = atof(comma + 1)) >= 50.0f) {
+      spd = val1;
+    }
+    autotune.running = true;
+    autotune.target_speed = spd;
+    autotune.base_pwm = 130;
+    autotune.relay_step = 70;
+    autotune.relay_state = true;
+    autotune.cycles_count = 0;
+    autotune.sum_Tu = 0.0f;
+    autotune.sum_a = 0.0f;
+    autotune.peak_max = 0.0f;
+    autotune.peak_min = 9999.0f;
+    autotune.last_cross_time = esp_timer_get_time();
+    robot.state = STATE_AUTOTUNE;
+    robot.mode = 2;
+  }
+  if ((ptr = strstr(cmd_str, "ROUTE:")) && !strstr(cmd_str, "START_")) {
     char *rest = ptr + 6;
     route_size = 0;
-    while ((token = strtok_r(rest, "|", &rest)) &&
-           route_size < MAX_ROUTE_STEPS) {
-      char type_str[8];
-      float val_str;
-      if (sscanf(token, "%[^,],%f", type_str, &val_str) == 2) {
-        if (strcmp(type_str, "T") == 0)
-          robot_route[route_size++] =
-              (route_step_t){.action_type = 1, .value = val_str};
-        else if (strcmp(type_str, "C") == 0)
-          robot_route[route_size++] =
-              (route_step_t){.action_type = 2, .value = val_str};
-        else if (strcmp(type_str, "RAY") == 0)
-          robot_route[route_size++] =
-              (route_step_t){.action_type = 3, .value = 0.0};
-        else if (strcmp(type_str, "L") == 0)
-          robot_route[route_size++] =
-              (route_step_t){.action_type = 4, .value = val_str};
-        else if (strcmp(type_str, "LS") == 0)
-          robot_route[route_size++] =
-              (route_step_t){.action_type = 5, .value = 0.0};
-        else if (strcmp(type_str, "BRAY") == 0)
-          robot_route[route_size++] = (route_step_t){
-              .action_type = 6, .value = 0.0}; // 🛠️ Dò rớt ray lùi
+    while (rest != NULL && *rest != '\0' && route_size < MAX_ROUTE_STEPS) {
+      char *pipe = strchr(rest, '|');
+      if (pipe != NULL) {
+        *pipe = '\0';
       }
+      char *token = rest;
+      rest = (pipe != NULL) ? (pipe + 1) : NULL;
+
+      char *comma = strchr(token, ',');
+      float val_str = 0.0f;
+      if (comma != NULL) {
+        *comma = '\0';
+        val_str = atof(comma + 1);
+      }
+      while (*token == ' ' || *token == '\t')
+        token++; // Bỏ qua khoảng trắng đầu
+      if (strstr(token, "BRAY") || strstr(token, "bray"))
+        robot_route[route_size++] =
+            (route_step_t){.action_type = 6, .value = 0.0};
+      else if (strstr(token, "BERAY") || strstr(token, "beray") ||
+               strstr(token, "LRAY") || strstr(token, "lray"))
+        robot_route[route_size++] =
+            (route_step_t){.action_type = 8, .value = 0.0};
+      else if (strstr(token, "ERAY") || strstr(token, "eray") ||
+               strstr(token, "TRAY") || strstr(token, "tray"))
+        robot_route[route_size++] =
+            (route_step_t){.action_type = 7, .value = 0.0};
+      else if (strstr(token, "RAY") || strstr(token, "ray"))
+        robot_route[route_size++] =
+            (route_step_t){.action_type = 3, .value = 0.0};
+      else if (strstr(token, "LS") || strstr(token, "ls"))
+        robot_route[route_size++] =
+            (route_step_t){.action_type = 5, .value = 0.0};
+      else if (strstr(token, "T") || strstr(token, "t"))
+        robot_route[route_size++] =
+            (route_step_t){.action_type = 1, .value = val_str};
+      else if (strstr(token, "C") || strstr(token, "c"))
+        robot_route[route_size++] =
+            (route_step_t){.action_type = 2, .value = val_str};
+      else if (strstr(token, "L") || strstr(token, "l"))
+        robot_route[route_size++] =
+            (route_step_t){.action_type = 4, .value = val_str};
     }
   }
 
-  if (strstr(cmd_str, "START_ROUTE:PID")) {
-    if (robot.mode == 3 && route_size > 0) {
-      robot.mode3_use_pid = true;
-      is_route_running = true;
-      robot.route_loop = false;
-      execute_route_step(0);
-    }
-  }
-  if (strstr(cmd_str, "START_ROUTE:NOPID")) {
-    if (robot.mode == 3 && route_size > 0) {
-      robot.mode3_use_pid = false;
-      is_route_running = true;
-      robot.route_loop = false;
-      execute_route_step(0);
-    }
-  }
   if (strstr(cmd_str, "START_ROUTE:LOOP_PID")) {
-    if (robot.mode == 3 && route_size > 0) {
+    if (route_size > 0) {
+      robot.mode = 3;
+      robot.is_locked = false;
       robot.mode3_use_pid = true;
       is_route_running = true;
       robot.route_loop = true;
       execute_route_step(0);
     }
-  }
-  if (strstr(cmd_str, "START_ROUTE:LOOP_NOPID")) {
-    if (robot.mode == 3 && route_size > 0) {
+  } else if (strstr(cmd_str, "START_ROUTE:LOOP_NOPID")) {
+    if (route_size > 0) {
+      robot.mode = 3;
+      robot.is_locked = false;
       robot.mode3_use_pid = false;
       is_route_running = true;
       robot.route_loop = true;
+      execute_route_step(0);
+    }
+  } else if (strstr(cmd_str, "START_ROUTE:PID")) {
+    if (route_size > 0) {
+      robot.mode = 3;
+      robot.is_locked = false;
+      robot.mode3_use_pid = true;
+      is_route_running = true;
+      robot.route_loop = false;
+      execute_route_step(0);
+    }
+  } else if (strstr(cmd_str, "START_ROUTE:NOPID")) {
+    if (route_size > 0) {
+      robot.mode = 3;
+      robot.is_locked = false;
+      robot.mode3_use_pid = false;
+      is_route_running = true;
+      robot.route_loop = false;
       execute_route_step(0);
     }
   }
@@ -591,14 +782,15 @@ void process_command(char *cmd_str) {
     is_route_running = false;
     current_route_idx = -1;
 
-    if (sscanf(ptr, "MOVE:FWD,%f", &val1) == 1) {
-      robot.target_distance_cm = val1;
+    char *comma = strchr(ptr, ',');
+    if (strstr(ptr, "MOVE:FWD") && comma) {
+      robot.target_distance_mm = atof(comma + 1); // Đơn vị mm
       robot.state = STATE_STRAIGHT;
-    } else if (sscanf(ptr, "MOVE:BACK,%f", &val1) == 1) {
-      robot.target_distance_cm = val1;
+    } else if (strstr(ptr, "MOVE:BACK") && comma) {
+      robot.target_distance_mm = atof(comma + 1); // Đơn vị mm
       robot.state = STATE_BACK;
-    } else if (sscanf(ptr, "MOVE:TURN,%f", &val1) == 1) {
-      robot.yaw_target = val1;
+    } else if (strstr(ptr, "MOVE:TURN") && comma) {
+      robot.yaw_target = atof(comma + 1);
       robot.state = STATE_PRE_TURN;
     } else if (strstr(ptr, "MOVE:STOP")) {
       reset_robot_state_internal();
@@ -623,23 +815,12 @@ void task_control(void *pv) {
     float gz = read_gyro_z();
     int64_t now_us = esp_timer_get_time();
 
-    float raw_gz = gz - gyro_z_offset;
-    if (fabs(raw_gz) < 1.0)
-      raw_gz = 0;
-    robot.absolute_yaw += raw_gz * dt;
-
-    // 🛠️ ĐỌC 4 CẢM BIẾN (Mạch Opto/Cảm biến xuất HIGH khi có vật cản)
-#if IGNORE_SENSORS == 1
-    int obs_f = 0;
-    int obs_b = 0;
-    int front_rail_lost = 0;
-    int back_rail_lost = 0;
-#else
-    int obs_f = (gpio_get_level(OBS_FRONT_GPIO) == 1);
-    int obs_b = (gpio_get_level(OBS_BACK_GPIO) == 1);
+    // 🛠️ ĐỌC 4 CẢM BIẾN (Cảm biến NPN NO qua PC817 Open-Collector: xuất LOW (0)
+    // khi phát hiện)
+    int obs_f = (gpio_get_level(OBS_FRONT_GPIO) == 0);
+    int obs_b = (gpio_get_level(OBS_BACK_GPIO) == 0);
     int front_rail_lost = (gpio_get_level(RAIL_FRONT_GPIO) == 0);
     int back_rail_lost = (gpio_get_level(RAIL_BACK_GPIO) == 0);
-#endif
 
     int off_rail = (front_rail_lost && back_rail_lost);
 
@@ -665,17 +846,33 @@ void task_control(void *pv) {
       continue;
     }
 
-    // 🛠️ Thêm action_type == 6 (BRAY) vào logic chờ rớt ray
-    bool is_waiting_for_rail =
+    // 🛠️ Logic chờ rớt ray (RAY, BRAY) -> chờ off_rail == true
+    bool is_waiting_for_off_rail =
         (robot.mode == 3 && is_route_running && current_route_idx != -1 &&
          (robot_route[current_route_idx].action_type == 3 ||
           robot_route[current_route_idx].action_type == 6));
+
+    // 🛠️ Logic chờ lên ray / vào ray (TRAY/ERAY, LRAY/BERAY) -> chờ !off_rail
+    // (có tín hiệu ray)
+    bool is_waiting_for_on_rail =
+        (robot.mode == 3 && is_route_running && current_route_idx != -1 &&
+         (robot_route[current_route_idx].action_type == 7 ||
+          robot_route[current_route_idx].action_type == 8));
+
     bool is_waiting_for_ls =
         (robot.mode == 3 && is_route_running && current_route_idx != -1 &&
          robot_route[current_route_idx].action_type == 5);
 
-    // TH1: Chờ rớt ray (RAY,0 hoặc BRAY,0)
-    if (is_waiting_for_rail && off_rail) {
+    // TH1a: Chờ rớt ray (RAY,0 hoặc BRAY,0)
+    if (is_waiting_for_off_rail && off_rail) {
+      execute_route_step(current_route_idx + 1);
+      xSemaphoreGive(xMutex);
+      vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(TIME_STEP_MS));
+      continue;
+    }
+
+    // TH1b: Chờ tiến/lùi gặp ray dừng (TRAY,0 / ERAY,0 hoặc LRAY,0 / BERAY,0)
+    if (is_waiting_for_on_rail && !off_rail) {
       execute_route_step(current_route_idx + 1);
       xSemaphoreGive(xMutex);
       vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(TIME_STEP_MS));
@@ -719,18 +916,18 @@ void task_control(void *pv) {
       robot.real_speed_l = 0.0;
       dt_us_l = 0;
     } else if (dt_us_l > 0) {
-      robot.real_speed_l = DIST_PER_PULSE * 1000000.0f / (float)dt_us_l;
+      robot.real_speed_l = robot.dist_per_pulse * 1000000.0f / (float)dt_us_l;
     }
 
     if (now_us - robot.last_time_r > 400000) {
       robot.real_speed_r = 0.0;
       dt_us_r = 0;
     } else if (dt_us_r > 0) {
-      robot.real_speed_r = DIST_PER_PULSE * 1000000.0f / (float)dt_us_r;
+      robot.real_speed_r = robot.dist_per_pulse * 1000000.0f / (float)dt_us_r;
     }
 
-    float current_dist_l = robot.pulses_l * DIST_PER_PULSE;
-    float current_dist_r = robot.pulses_r * DIST_PER_PULSE;
+    float current_dist_l = robot.pulses_l * robot.dist_per_pulse;
+    float current_dist_r = robot.pulses_r * robot.dist_per_pulse;
     float avg_distance_run = (current_dist_l + current_dist_r) / 2.0;
     robot.real_speed_v = (robot.real_speed_l + robot.real_speed_r) / 2.0;
 
@@ -738,7 +935,7 @@ void task_control(void *pv) {
     if (robot.mode == 3 && is_route_running && current_route_idx != -1) {
       int current_action = robot_route[current_route_idx].action_type;
       if ((current_action == 1 || current_action == 4) &&
-          avg_distance_run >= robot.target_distance_cm) {
+          avg_distance_run >= robot.target_distance_mm) {
         execute_route_step(current_route_idx + 1);
         xSemaphoreGive(xMutex);
         vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(TIME_STEP_MS));
@@ -749,11 +946,11 @@ void task_control(void *pv) {
     // DỪNG LỆNH MOVE THÔNG THƯỜNG
     if ((robot.mode == 1 || robot.mode == 2) &&
         (robot.state == STATE_STRAIGHT || robot.state == STATE_BACK) &&
-        robot.target_distance_cm > 0) {
-      if (avg_distance_run >= robot.target_distance_cm) {
+        robot.target_distance_mm > 0) {
+      if (avg_distance_run >= robot.target_distance_mm) {
         set_motors(0, 0);
         robot.state = STATE_STOP;
-        robot.target_distance_cm = 0;
+        robot.target_distance_mm = 0;
         robot.current_pwm_l = 0;
         robot.current_pwm_r = 0;
         robot.integral_l = 0;
@@ -775,13 +972,11 @@ void task_control(void *pv) {
       int sign = (robot.state == STATE_STRAIGHT) ? 1 : -1;
 
       if (robot.mode == 1 || (robot.mode == 3 && !robot.mode3_use_pid)) {
-        int scaled_pwm_l = (int)(robot.target_pwm_raw *
-                                 (300.0 / 330.0)); // Giảm trái bù cơ khí
-        set_motors(sign * scaled_pwm_l, sign * robot.target_pwm_raw);
-        robot.current_pwm_r = sign * robot.target_pwm_raw;
-        robot.current_pwm_l = sign * scaled_pwm_l;
+        set_motors(sign * robot.target_pwm_raw, sign * robot.target_pwm_raw);
+        robot.current_pwm_l = sign * robot.target_pwm_raw;
+        robot.current_pwm_r = (int)(sign * robot.target_pwm_raw * RIGHT_MOTOR_COMPENSATION);
       } else if (robot.mode == 2 || (robot.mode == 3 && robot.mode3_use_pid)) {
-        float err_l = robot.target_speed_cms - robot.real_speed_l;
+        float err_l = robot.target_speed_mms - robot.real_speed_l;
         robot.integral_l += err_l * dt;
         if (robot.integral_l > 800)
           robot.integral_l = 800;
@@ -791,14 +986,16 @@ void task_control(void *pv) {
         robot.prev_err_l = err_l;
         int pwm_l = (int)(robot.kp * err_l + robot.ki * robot.integral_l +
                           robot.kd * deriv_l);
-        if (pwm_l > 255) pwm_l = 255;
-        if (pwm_l < -255) pwm_l = -255;
+        if (pwm_l > 255)
+          pwm_l = 255;
+        if (pwm_l < -255)
+          pwm_l = -255;
         if (pwm_l > 0 && pwm_l < 45)
           pwm_l = 45;
         if (pwm_l < 0 && pwm_l > -45)
           pwm_l = -45;
 
-        float err_r = robot.target_speed_cms - robot.real_speed_r;
+        float err_r = robot.target_speed_mms - robot.real_speed_r;
         robot.integral_r += err_r * dt;
         if (robot.integral_r > 800)
           robot.integral_r = 800;
@@ -808,8 +1005,10 @@ void task_control(void *pv) {
         robot.prev_err_r = err_r;
         int pwm_r = (int)(robot.kp * err_r + robot.ki * robot.integral_r +
                           robot.kd * deriv_r);
-        if (pwm_r > 255) pwm_r = 255;
-        if (pwm_r < -255) pwm_r = -255;
+        if (pwm_r > 255)
+          pwm_r = 255;
+        if (pwm_r < -255)
+          pwm_r = -255;
         if (pwm_r > 0 && pwm_r < 45)
           pwm_r = 45;
         if (pwm_r < 0 && pwm_r > -45)
@@ -863,6 +1062,84 @@ void task_control(void *pv) {
         }
       }
       break;
+
+    case STATE_AUTOTUNE: {
+      float v = (robot.real_speed_l + robot.real_speed_r) / 2.0f;
+      if (v > autotune.peak_max)
+        autotune.peak_max = v;
+      if (v < autotune.peak_min)
+        autotune.peak_min = v;
+
+      bool need_save_at = false;
+      if (autotune.relay_state && v >= autotune.target_speed + 5.0f) {
+        autotune.relay_state = false;
+      } else if (!autotune.relay_state && v <= autotune.target_speed - 5.0f) {
+        autotune.relay_state = true;
+        int64_t now_ts = esp_timer_get_time();
+        float cycle_time_s =
+            (float)(now_ts - autotune.last_cross_time) / 1000000.0f;
+        float amp = (autotune.peak_max - autotune.peak_min) / 2.0f;
+        if (cycle_time_s > 0.15f && amp > 5.0f) {
+          if (autotune.cycles_count > 0) {
+            autotune.sum_Tu += cycle_time_s;
+            autotune.sum_a += amp;
+          }
+          autotune.cycles_count++;
+          autotune.peak_max = v;
+          autotune.peak_min = v;
+          autotune.last_cross_time = now_ts;
+
+          if (autotune.cycles_count >= 5) {
+            float avg_Tu = autotune.sum_Tu / 4.0f;
+            float avg_a = autotune.sum_a / 4.0f;
+            float Ku =
+                (4.0f * (float)autotune.relay_step) / (3.14159265f * avg_a);
+            // 🛠️ Bảng chuẩn Ziegler-Nichols cho bộ điều khiển PID (Classic PID
+            // Tuning):
+            robot.kp = 0.6f * Ku;
+            robot.ki =
+                robot.kp /
+                (0.5f *
+                 avg_Tu); // Ti = Tu / 2 -> Ki = 2.0 * Kp / Tu (= 1.2 * Ku / Tu)
+            robot.kd =
+                robot.kp *
+                (0.125f *
+                 avg_Tu); // Td = Tu / 8 -> Kd = Kp * Tu / 8 (= 0.075 * Ku * Tu)
+            if (robot.wheel_type == 2) {
+              robot.kp_66 = robot.kp;
+              robot.ki_66 = robot.ki;
+              robot.kd_66 = robot.kd;
+            } else {
+              robot.kp_118 = robot.kp;
+              robot.ki_118 = robot.ki;
+              robot.kd_118 = robot.kd;
+            }
+            set_motors(0, 0);
+            robot.state = STATE_STOP;
+            autotune.running = false;
+            need_save_at = true;
+          }
+        }
+      }
+      if (autotune.running) {
+        int pwm_out = autotune.relay_state
+                          ? (autotune.base_pwm + autotune.relay_step)
+                          : (autotune.base_pwm - autotune.relay_step);
+        if (pwm_out > 255)
+          pwm_out = 255;
+        if (pwm_out < 0)
+          pwm_out = 0;
+        set_motors(pwm_out, pwm_out);
+        robot.current_pwm_l = pwm_out;
+        robot.current_pwm_r = pwm_out;
+      }
+      if (need_save_at) {
+        xSemaphoreGive(xMutex);
+        save_config_to_nvs();
+        xSemaphoreTake(xMutex, portMAX_DELAY);
+      }
+      break;
+    }
     }
     xSemaphoreGive(xMutex);
     vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(TIME_STEP_MS));
@@ -928,20 +1205,12 @@ void task_uart(void *pv) {
     }
 
     // Đọc lại trạng thái cảm biến để bắn lên Web
-#if IGNORE_SENSORS == 1
-    int obs_f = 0;
-    int obs_b = 0;
-    int limit_hit = 0;
-    int front_rail = 1;
-    int back_rail = 1;
-#else
-    int obs_f = (gpio_get_level(OBS_FRONT_GPIO) == 1);
-    int obs_b = (gpio_get_level(OBS_BACK_GPIO) == 1);
+    int obs_f = (gpio_get_level(OBS_FRONT_GPIO) == 0);
+    int obs_b = (gpio_get_level(OBS_BACK_GPIO) == 0);
     int limit_hit = (obs_f || obs_b); // Gộp cảnh báo 2 đầu gửi lên Web
 
-    int front_rail = (gpio_get_level(RAIL_FRONT_GPIO) == 1);
-    int back_rail = (gpio_get_level(RAIL_BACK_GPIO) == 1);
-#endif
+    int front_rail = (gpio_get_level(RAIL_FRONT_GPIO) == 0);
+    int back_rail = (gpio_get_level(RAIL_BACK_GPIO) == 0);
 
     float bat_v = read_battery_voltage();
     int bat_pct = 0;
@@ -964,6 +1233,9 @@ void task_uart(void *pv) {
     case STATE_TURN:
       strcpy(status_str, "turn");
       break;
+    case STATE_AUTOTUNE:
+      strcpy(status_str, "autotune");
+      break;
     default:
       strcpy(status_str, "stop");
       break;
@@ -976,7 +1248,7 @@ void task_uart(void *pv) {
              "RAIL:%d|BAT_V:%.1f|BAT_P:%d\n",
              status_str, lock_str, robot.mode, robot.kp, robot.ki, robot.kd,
              robot.real_speed_l, robot.current_pwm_l, robot.real_speed_r,
-             robot.current_pwm_r, robot.real_speed_v, robot.absolute_yaw,
+             robot.current_pwm_r, robot.real_speed_v, robot.yaw_current,
              robot.target_pwm_raw, limit_hit, front_rail, back_rail, bat_v,
              bat_pct);
     xSemaphoreGive(xMutex);

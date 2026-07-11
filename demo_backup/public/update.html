@@ -106,7 +106,7 @@
             <div class="admin-badge">
                 👤 Quản trị: Nguyễn Xuân Tùng
             </div>
-            <a href="gateway.html" class="btn-back">Quay lại Gateway</a>
+            <a href="modes.html" class="btn-back">← Về Menu Chế Độ</a>
         </div>
     </header>
 
@@ -246,6 +246,7 @@
             
             // Trỏ chính xác đến Endpoint `/api/update` của lõi C cấu hình trên ESP32 Gateway
             xhr.open('POST', `http://${ip}/api/update`, true);
+            xhr.setRequestHeader('Content-Type', 'application/octet-stream');
 
             xhr.upload.onprogress = function(e) {
                 if (e.lengthComputable) {

@@ -99,7 +99,7 @@ class _MapPageState extends State<MapPage> {
               minScale: 0.1,
               maxScale: 5.0,
               child: CustomPaint(
-                size: const Size(2000, 2000),
+                size: const Size(4000, 4000),
                 painter: MapPainter(
                   points: pathPoints,
                   currentX: posX,
@@ -122,10 +122,10 @@ class _MapPageState extends State<MapPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("X: ${posX.toStringAsFixed(1)} cm", style: const TextStyle(color: Colors.cyanAccent, fontSize: 16)),
-                  Text("Y: ${posY.toStringAsFixed(1)} cm", style: const TextStyle(color: Colors.greenAccent, fontSize: 16)),
+                  Text("X: ${posX.toStringAsFixed(1)} mm", style: const TextStyle(color: Colors.cyanAccent, fontSize: 16)),
+                  Text("Y: ${posY.toStringAsFixed(1)} mm", style: const TextStyle(color: Colors.greenAccent, fontSize: 16)),
                   Text("Yaw: ${yaw.toStringAsFixed(1)}°", style: const TextStyle(color: Colors.yellowAccent, fontSize: 16)),
-                  Text("Speed: ${vxm.toStringAsFixed(1)} cm/s", style: const TextStyle(color: Colors.white, fontSize: 16)),
+                  Text("Speed: ${vxm.toStringAsFixed(1)} mm/s", style: const TextStyle(color: Colors.white, fontSize: 16)),
                 ],
               ),
             ),
@@ -150,7 +150,7 @@ class MapPainter extends CustomPainter {
       ..color = Colors.white.withValues(alpha: 0.05)
       ..strokeWidth = 1;
 
-    double gridStep = 50.0;
+    double gridStep = 200.0;
     for (double i = 0; i < size.width; i += gridStep) {
       canvas.drawLine(Offset(i, 0), Offset(i, size.height), gridPaint);
     }
@@ -161,8 +161,15 @@ class MapPainter extends CustomPainter {
     // Origin is at center of the canvas
     canvas.translate(size.width / 2, size.height / 2);
 
+    // Draw 4000x4000 mm boundary box (-2000 to +2000)
+    Paint borderPaint = Paint()
+      ..color = Colors.cyan.withValues(alpha: 0.5)
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+    canvas.drawRect(const Rect.fromLTRB(-2000, -2000, 2000, 2000), borderPaint);
+
     Paint axisPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.2)
+      ..color = Colors.white.withValues(alpha: 0.25)
       ..strokeWidth = 2;
     canvas.drawLine(Offset(-size.width / 2, 0), Offset(size.width / 2, 0), axisPaint);
     canvas.drawLine(Offset(0, -size.height / 2), Offset(0, size.height / 2), axisPaint);
@@ -183,8 +190,8 @@ class MapPainter extends CustomPainter {
     canvas.drawPath(path, pathPaint);
 
     // Draw robot dot
-    Paint robotPaint = Paint()..color = Colors.redAccent;
-    canvas.drawCircle(Offset(currentX, -currentY), 6, robotPaint);
+    Paint robotPaint = Paint()..color = Colors.greenAccent;
+    canvas.drawCircle(Offset(currentX, -currentY), 8, robotPaint);
 
     // Draw robot direction line
     Paint dirPaint = Paint()
